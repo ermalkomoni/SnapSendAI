@@ -1,0 +1,120 @@
+using SnapSend.Data;
+using SnapSend.Domain;
+using StackExchange.Redis;
+using Xunit;
+
+namespace SnapSend.Data.Tests;
+
+/// <summary>
+/// Integration tests against a real local Redis instance (see docker-compose.yml at the
+/// solution root). Run `docker-compose up -d` before running these tests.
+/// </summary>
+public class RedisSecretRepositoryTests : IAsyncLifetime
+{
+    private ConnectionMultiplexer _connectionMultiplexer = null!;
+    private RedisSecretRepository _repository = null!;
+
+    public async Task InitializeAsync()
+    {
+        _connectionMultiplexer = await ConnectionMultiplexer.ConnectAsync("localhost:6379");
+        _repository = new RedisSecretRepository(_connectionMultiplexer);
+    }
+
+    public Task DisposeAsync()
+    {
+        _connectionMultiplexer.Dispose();
+        return Task.CompletedTask;
+    }
+
+    private static SecretEntry NewEntry(int maxViews = 1) => new()
+    {
+        Id = Guid.NewGuid().ToString("N"),
+        Ciphertext = "cGxhY2Vob2xkZXItY2lwaGVydGV4dA==",
+        Iv = "cGxhY2Vob2xkZXItaXY=",
+        MaxViews = maxViews,
+        ViewsRemaining = maxViews,
+        DeleteToken = Guid.NewGuid().ToString("N"),
+        CreatedAt = DateTimeOffset.UtcNow
+    };
+
+    [Fact]
+    public async Task CreateAsync_PersistsEntry_WithCorrectTtl()
+    {
+        var entry = NewEntry();
+        var ttl = TimeSpan.FromMinutes(5);
+
+        await _repository.CreateAsync(entry, ttl);
+
+        var database = _connectionMultiplexer.GetDatabase();
+        var actualTtl = await database.KeyTimeToLiveAsync($"secret:{entry.Id}");
+
+        Assert.True(actualTtl.HasValue, "Expected the key to have a TTL set.");
+        Assert.InRange(actualTtl!.Value, TimeSpan.FromMinutes(4.5), ttl);
+    }
+
+    [Fact]
+    public async Task TryGetAndDecrementAsync_ReturnsEntry_ForExistingSecret()
+    {
+        var entry = NewEntry(maxViews: 2);
+        await _repository.CreateAsync(entry, TimeSpan.FromMinutes(5));
+
+        var result = await _repository.TryGetAndDecrementAsync(entry.Id);
+
+        Assert.NotNull(result);
+        Assert.Equal(entry.Ciphertext, result!.Ciphertext);
+        Assert.Equal(entry.Iv, result.Iv);
+        Assert.Equal(1, result.ViewsRemaining);
+    }
+
+    [Fact]
+    public async Task TryGetAndDecrementAsync_DeletesEntry_AfterLastView()
+    {
+        var entry = NewEntry(maxViews: 1);
+        await _repository.CreateAsync(entry, TimeSpan.FromMinutes(5));
+
+        var firstRead = await _repository.TryGetAndDecrementAsync(entry.Id);
+        var secondRead = await _repository.TryGetAndDecrementAsync(entry.Id);
+
+        Assert.NotNull(firstRead);
+        Assert.Null(secondRead);
+    }
+
+    [Fact]
+    public async Task TryGetAndDecrementAsync_ReturnsNull_ForUnknownId()
+    {
+        var result = await _repository.TryGetAndDecrementAsync(Guid.NewGuid().ToString("N"));
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_Deletes_WhenTokenMatches()
+    {
+        var entry = NewEntry();
+        await _repository.CreateAsync(entry, TimeSpan.FromMinutes(5));
+
+        var result = await _repository.DeleteAsync(entry.Id, entry.DeleteToken);
+
+        Assert.Equal(SecretDeleteResult.Deleted, result);
+        Assert.Null(await _repository.TryGetAndDecrementAsync(entry.Id));
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ReturnsTokenMismatch_WhenTokenIsWrong()
+    {
+        var entry = NewEntry();
+        await _repository.CreateAsync(entry, TimeSpan.FromMinutes(5));
+
+        var result = await _repository.DeleteAsync(entry.Id, "wrong-token");
+
+        Assert.Equal(SecretDeleteResult.TokenMismatch, result);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ReturnsNotFound_ForUnknownId()
+    {
+        var result = await _repository.DeleteAsync(Guid.NewGuid().ToString("N"), "any-token");
+
+        Assert.Equal(SecretDeleteResult.NotFound, result);
+    }
+}

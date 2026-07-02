@@ -1,3 +1,5 @@
+using SnapSend.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -6,7 +8,9 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Service registration for Data/Services layers happens in later phases (Redis, SecretService, etc.).
+// Connects to Redis eagerly, so a misconfigured/unreachable Redis fails app startup
+// immediately instead of surfacing as a runtime error on the first request.
+builder.Services.AddSnapSendServices(builder.Configuration);
 
 var app = builder.Build();
 
