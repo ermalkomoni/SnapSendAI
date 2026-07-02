@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using SnapSend.Api.Contracts;
+using SnapSend.Api.RateLimiting;
 using SnapSend.Domain;
 using SnapSend.Services;
 
@@ -17,8 +19,13 @@ public class SecretsController : ControllerBase
     }
 
     [HttpPost]
+    [EnableRateLimiting(RateLimitPolicies.CreateSecretPerIp)]
+    // Slightly above CreateSecretRequest's field-level caps (ciphertext + iv) to leave
+    // headroom for JSON structure/whitespace, while still rejecting abusive payloads early.
+    [RequestSizeLimit(200_000)]
     [ProducesResponseType(typeof(CreateSecretResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<CreateSecretResponse>> Create([FromBody] CreateSecretRequest request)
     {
         var created = await _secretService.CreateSecretAsync(

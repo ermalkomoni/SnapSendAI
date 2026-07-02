@@ -51,6 +51,13 @@ dotnet run --project src/SnapSend.Api
 
 More setup instructions (Docker Compose for Redis, frontend, etc.) will be added as the corresponding phases land.
 
+## Security notes
+
+- **The encryption key is never sent to, or seen by, the server** — it only ever exists in the browser and in the URL fragment (`#key=...`), which browsers never transmit to any server.
+- **Nothing sensitive is logged, by design, not by oversight.** The API never logs `ciphertext`, `iv`, or any part of an encryption key — not in application logs, not in default ASP.NET Core request logging, not in validation error messages. Validation failures report field *names* only (e.g. "ExpiryMinutes is invalid"), never field *values*. If you add logging/telemetry later, keep it that way.
+- `POST /api/secrets` is rate-limited per client IP (fixed window, configurable via `RateLimiting` in `appsettings.json`) and has a request body size cap enforced at the Kestrel level (defense in depth on top of the per-field validation caps).
+- CORS is deny-by-default and only allows explicitly configured origins (`Cors:AllowedOrigins` in `appsettings.json`) — no wildcard is ever used.
+
 ## Documentation
 
 The full phased build plan lives in [`docs/plan/`](docs/plan), starting with [`00-project-context.md`](docs/plan/00-project-context.md).
