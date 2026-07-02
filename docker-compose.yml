@@ -12,5 +12,23 @@ services:
       timeout: 3s
       retries: 5
 
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: snapsend-api
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      # Reaches Redis over the Docker network by service name, not localhost.
+      Redis__ConnectionString: redis:6379
+      Cors__AllowedOrigins__0: http://localhost:3000
+      RateLimiting__CreateSecretPermitLimit: "10"
+      RateLimiting__CreateSecretWindowSeconds: "60"
+    depends_on:
+      redis:
+        condition: service_healthy
+
 volumes:
   redis-data:

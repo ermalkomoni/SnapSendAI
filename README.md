@@ -42,14 +42,25 @@ SnapSend/
 
 ## Development
 
-Requires the .NET 10 SDK and Docker (for local Redis).
+Requires the .NET 10 SDK and Docker.
+
+**Run locally against the .NET host** (Redis via Docker, API via `dotnet run`):
 
 ```bash
+docker compose up -d redis
 dotnet build
 dotnet run --project src/SnapSend.Api
 ```
 
-More setup instructions (Docker Compose for Redis, frontend, etc.) will be added as the corresponding phases land.
+**Run the full stack in containers** (API + Redis, API reaches Redis over the Docker network):
+
+```bash
+docker compose up -d --build
+```
+
+The API is then available at `http://localhost:8080` (Swagger at `/swagger` in Development). The `api` service's Redis connection string, CORS origins, and rate-limit thresholds are all set via environment variables in `docker-compose.yml`.
+
+More setup instructions (frontend, etc.) will be added as the corresponding phases land.
 
 ## Security notes
 
