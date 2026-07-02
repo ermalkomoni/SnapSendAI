@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<IConnectionMultiplexer>(connectionMultiplexer);
         services.AddSingleton<IRedisSecretRepository, RedisSecretRepository>();
+        services.AddScoped<ISecretService, SecretService>();
 
         return services;
     }
