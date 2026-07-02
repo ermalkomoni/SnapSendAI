@@ -31,10 +31,9 @@ public class SecretService : ISecretService
         return new SecretCreated(entry.Id, entry.DeleteToken);
     }
 
-    public async Task<SecretView?> GetSecretAsync(string id)
+    public Task<SecretView?> GetSecretAsync(string id)
     {
-        var entry = await _repository.TryGetAndDecrementAsync(id);
-        return entry is null ? null : new SecretView(entry.Ciphertext, entry.Iv, entry.ViewsRemaining);
+        return _repository.TryGetAndDecrementAsync(id);
     }
 
     public Task<SecretDeleteResult> DeleteSecretAsync(string id, string deleteToken)

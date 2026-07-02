@@ -117,4 +117,32 @@ public class RedisSecretRepositoryTests : IAsyncLifetime
 
         Assert.Equal(SecretDeleteResult.NotFound, result);
     }
+
+    // Guards against the exact race the naive Phase B2 implementation was vulnerable to:
+    // many concurrent readers hitting a "burn after 1 view" secret must yield exactly one
+    // winner. Repeated across several rounds so a single lucky interleaving can't mask a
+    // race — a non-atomic implementation would occasionally (not always) let >1 through.
+    [Fact]
+    public async Task TryGetAndDecrementAsync_IsRaceSafe_UnderConcurrentReads()
+    {
+        const int rounds = 5;
+        const int concurrentReaders = 25;
+
+        for (var round = 0; round < rounds; round++)
+        {
+            var entry = NewEntry(maxViews: 1);
+            await _repository.CreateAsync(entry, TimeSpan.FromMinutes(5));
+
+            var tasks = Enumerable.Range(0, concurrentReaders)
+                .Select(_ => _repository.TryGetAndDecrementAsync(entry.Id))
+                .ToArray();
+
+            var results = await Task.WhenAll(tasks);
+            var successCount = results.Count(r => r is not null);
+
+            Assert.True(
+                successCount == 1,
+                $"Round {round}: expected exactly 1 of {concurrentReaders} concurrent reads to succeed, got {successCount}.");
+        }
+    }
 }

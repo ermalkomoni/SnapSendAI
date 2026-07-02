@@ -35,31 +35,51 @@ public class RedisSecretRepository : IRedisSecretRepository
         await transaction.ExecuteAsync();
     }
 
-    public async Task<SecretEntry?> TryGetAndDecrementAsync(string id)
+    // Why this must be a single atomic script rather than "read views, then decrement, then
+    // delete if zero" in separate round trips: with separate commands, two concurrent GET
+    // requests against a "burn after 1 view" secret can both read ViewsRemaining=1 before
+    // either one writes back, so both would decrement to 0 and both would successfully return
+    // the ciphertext — defeating the entire "burn on read" guarantee. Redis executes a Lua
+    // script as one indivisible operation (no other client's commands can interleave with it),
+    // so EXISTS + HGET + decrement + DEL/HSET all happen as a single step: only one caller can
+    // ever observe ViewsRemaining go from 1 to 0.
+    private const string BurnOnReadScript = """
+        if redis.call('EXISTS', KEYS[1]) == 0 then
+            return false
+        end
+
+        local viewsRemaining = tonumber(redis.call('HGET', KEYS[1], 'ViewsRemaining'))
+        local ciphertext = redis.call('HGET', KEYS[1], 'Ciphertext')
+        local iv = redis.call('HGET', KEYS[1], 'Iv')
+
+        viewsRemaining = viewsRemaining - 1
+
+        if viewsRemaining <= 0 then
+            redis.call('DEL', KEYS[1])
+        else
+            redis.call('HSET', KEYS[1], 'ViewsRemaining', viewsRemaining)
+        end
+
+        return {ciphertext, iv, viewsRemaining}
+        """;
+
+    public async Task<SecretView?> TryGetAndDecrementAsync(string id)
     {
-        // NOTE: naive read-then-write, NOT atomic. Two concurrent requests against a
-        // "burn after 1 view" secret can both read ViewsRemaining=1 here and both succeed,
-        // which defeats the "burn on read" guarantee. This is fixed in Phase B4 with a
-        // single atomic Lua script (check + decrement + conditional delete in one round trip).
         var key = KeyFor(id);
-        var entry = await ReadEntryAsync(key);
-        if (entry is null)
+        var result = await Database.ScriptEvaluateAsync(BurnOnReadScript, [(RedisKey)key]);
+
+        // The script returns Lua `false` (never existed, expired, or already burned) as a
+        // Redis nil reply — deliberately the same shape for all three cases.
+        if (result.IsNull)
         {
             return null;
         }
 
-        var remainingAfterThisView = entry.ViewsRemaining - 1;
-        if (remainingAfterThisView <= 0)
-        {
-            await Database.KeyDeleteAsync(key);
-        }
-        else
-        {
-            await Database.HashSetAsync(key, nameof(SecretEntry.ViewsRemaining), remainingAfterThisView);
-        }
-
-        entry.ViewsRemaining = remainingAfterThisView;
-        return entry;
+        var values = (RedisValue[])result!;
+        return new SecretView(
+            Ciphertext: values[0]!,
+            Iv: values[1]!,
+            ViewsRemaining: (int)values[2]);
     }
 
     public async Task<SecretDeleteResult> DeleteAsync(string id, string deleteToken)
@@ -78,27 +98,5 @@ public class RedisSecretRepository : IRedisSecretRepository
 
         await Database.KeyDeleteAsync(key);
         return SecretDeleteResult.Deleted;
-    }
-
-    private async Task<SecretEntry?> ReadEntryAsync(string key)
-    {
-        var hash = await Database.HashGetAllAsync(key);
-        if (hash.Length == 0)
-        {
-            return null;
-        }
-
-        var fields = hash.ToDictionary(e => e.Name.ToString(), e => e.Value);
-
-        return new SecretEntry
-        {
-            Id = key[(key.IndexOf(':') + 1)..],
-            Ciphertext = fields[nameof(SecretEntry.Ciphertext)]!,
-            Iv = fields[nameof(SecretEntry.Iv)]!,
-            MaxViews = (int)fields[nameof(SecretEntry.MaxViews)],
-            ViewsRemaining = (int)fields[nameof(SecretEntry.ViewsRemaining)],
-            DeleteToken = fields[nameof(SecretEntry.DeleteToken)]!,
-            CreatedAt = DateTimeOffset.Parse(fields[nameof(SecretEntry.CreatedAt)]!)
-        };
     }
 }
