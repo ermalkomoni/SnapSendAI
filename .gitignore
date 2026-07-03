@@ -34,12 +34,14 @@ appsettings.*.local.json
 *.env
 .env
 .env.*
+!.env.example
 
 ## Node / Next.js (frontend, added later)
 node_modules/
 .next/
 out/
 .turbo/
+*.tsbuildinfo
 
 ## Docker
 *.log

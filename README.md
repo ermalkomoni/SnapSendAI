@@ -36,6 +36,7 @@ SnapSend/
 │   ├── SnapSend.Services/    Business logic (create / retrieve-and-burn / delete)
 │   ├── SnapSend.Data/        IRedisSecretRepository + Redis implementation
 │   └── SnapSend.Domain/      SecretEntry model, enums, DTOs
+├── frontend/                 Next.js (App Router) frontend
 ├── docs/plan/                Phased build plan (living documentation)
 └── SnapSend.sln
 ```
@@ -60,7 +61,16 @@ docker compose up -d --build
 
 The API is then available at `http://localhost:8080` (Swagger at `/swagger` in Development). The `api` service's Redis connection string, CORS origins, and rate-limit thresholds are all set via environment variables in `docker-compose.yml`.
 
-More setup instructions (frontend, etc.) will be added as the corresponding phases land.
+**Frontend** (requires Node.js 20+):
+
+```bash
+cd frontend
+cp .env.example .env.local   # adjust NEXT_PUBLIC_API_BASE_URL if needed
+npm install
+npm run dev
+```
+
+The app is then available at `http://localhost:3000`. `NEXT_PUBLIC_API_BASE_URL` in `.env.local` must point at wherever the backend is running (see `.env.example` for the two local options).
 
 ## Security notes
 
