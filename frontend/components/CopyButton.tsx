@@ -6,11 +6,30 @@ interface CopyButtonProps {
   value: string;
   label?: string;
   className?: string;
+  /** Renders a compact, icon-only button (e.g. to overlay a text block) instead of a labeled one. */
+  iconOnly?: boolean;
 }
 
 type CopyState = "idle" | "copied" | "failed";
 
-export function CopyButton({ value, label = "Copy", className = "" }: CopyButtonProps) {
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="h-4 w-4">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+  );
+}
+
+function ClipboardIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+      <rect x="8" y="4" width="8" height="4" rx="1" />
+      <path d="M8 6H6a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1V7a1 1 0 00-1-1h-2" />
+    </svg>
+  );
+}
+
+export function CopyButton({ value, label = "Copy", className = "", iconOnly = false }: CopyButtonProps) {
   const [state, setState] = useState<CopyState>("idle");
 
   async function handleClick() {
@@ -32,16 +51,33 @@ export function CopyButton({ value, label = "Copy", className = "" }: CopyButton
     failed: "Couldn't copy",
   };
 
+  const colorClassByState: Record<CopyState, string> = {
+    idle: "border-border text-foreground hover:bg-border/50",
+    copied: "border-emerald-500/40 text-emerald-500",
+    failed: "border-red-500/40 text-red-500",
+  };
+
+  if (iconOnly) {
+    return (
+      <button
+        type="button"
+        onClick={handleClick}
+        aria-label={labelByState[state]}
+        title={labelByState[state]}
+        className={`flex h-8 w-8 items-center justify-center rounded-md border bg-surface transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${colorClassByState[state]} ${className}`}
+      >
+        {state === "copied" ? <CheckIcon /> : <ClipboardIcon />}
+      </button>
+    );
+  }
+
   return (
     <button
       type="button"
       onClick={handleClick}
-      className={`rounded-md border px-3 py-1.5 text-sm font-medium transition-colors ${
-        state === "failed"
-          ? "border-red-500/40 text-red-500"
-          : "border-border text-foreground hover:bg-border/50"
-      } bg-background ${className}`}
+      className={`flex items-center justify-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${colorClassByState[state]} ${className}`}
     >
+      {state === "copied" && <CheckIcon />}
       {labelByState[state]}
     </button>
   );

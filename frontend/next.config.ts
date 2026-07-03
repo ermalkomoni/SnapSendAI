@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.resolve(__dirname),
   },
+  // Produces a minimal `.next/standalone` server (only the files actually
+  // needed at runtime) so the Docker runtime image doesn't need node_modules.
+  output: "standalone",
 };
 
 export default nextConfig;

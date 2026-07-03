@@ -53,15 +53,15 @@ dotnet build
 dotnet run --project src/SnapSend.Api
 ```
 
-**Run the full stack in containers** (API + Redis, API reaches Redis over the Docker network):
+**Run the full stack in containers** (frontend + API + Redis, one command):
 
 ```bash
 docker compose up -d --build
 ```
 
-The API is then available at `http://localhost:8080` (Swagger at `/swagger` in Development). The `api` service's Redis connection string, CORS origins, and rate-limit thresholds are all set via environment variables in `docker-compose.yml`.
+This brings up all three services: Redis, the API at `http://localhost:8080` (Swagger at `/swagger` in Development), and the frontend at `http://localhost:3000`. The `api` service's Redis connection string, CORS origins, and rate-limit thresholds, as well as the frontend's API base URL, are all set via environment variables in `docker-compose.yml`.
 
-**Frontend** (requires Node.js 20+):
+**Frontend only, against the .NET host** (requires Node.js 20+):
 
 ```bash
 cd frontend

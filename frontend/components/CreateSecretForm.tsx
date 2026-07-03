@@ -12,6 +12,7 @@ import {
 } from "@/lib/api";
 import { buildShareLink, encrypt, exportKeyToBase64, generateKey } from "@/lib/crypto";
 import { CopyButton } from "@/components/CopyButton";
+import { Spinner } from "@/components/Spinner";
 
 type CreateResult = {
   shareLink: string;
@@ -116,48 +117,56 @@ export function CreateSecretForm() {
 
   if (result) {
     return (
-      <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-sm">
+      <div className="w-full max-w-md animate-fade-in rounded-xl border border-border bg-surface p-6 shadow-sm">
         <h2 className="text-lg font-semibold text-foreground">Your secret link is ready</h2>
         <p className="mt-1 text-sm text-foreground/60">
           Share this link. It only works until it&apos;s viewed or it expires.
         </p>
 
-        <div className="mt-4 flex items-center justify-center rounded-lg border border-border bg-background p-4">
-          <QRCodeSVG value={result.shareLink} size={160} />
+        <div
+          role="img"
+          aria-label="QR code encoding the share link"
+          className="mt-4 flex items-center justify-center rounded-lg border border-border bg-background p-4"
+        >
+          <QRCodeSVG value={result.shareLink} size={160} aria-hidden="true" />
         </div>
 
-        <div className="mt-4 flex items-center gap-2">
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
           <input
             readOnly
+            aria-label="Share link"
             value={result.shareLink}
-            className="w-full truncate rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
+            className="w-full min-w-0 truncate rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand"
             onFocus={(e) => e.currentTarget.select()}
           />
-          <CopyButton value={result.shareLink} />
+          <CopyButton value={result.shareLink} className="shrink-0" />
         </div>
 
         <div className="mt-6 border-t border-border pt-4">
           <p className="text-sm font-medium text-foreground">Made a mistake?</p>
           <p className="mt-1 text-sm text-foreground/60">
-            This delete token is different from the share link above — it lets{" "}
+            This delete token is different from the share link above, it lets{" "}
             <span className="font-medium">you</span> revoke the secret early, before anyone
             views it. Don&apos;t share it with the recipient.
           </p>
 
           {deleteState === "deleted" ? (
-            <p className="mt-3 text-sm text-emerald-500">✓ Secret deleted.</p>
+            <p className="mt-3 text-sm text-emerald-500">✓ Secret deleted</p>
           ) : (
             <div className="mt-3 flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleDelete}
                 disabled={deleteState === "deleting"}
-                className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-sm font-medium text-red-500 transition-colors hover:bg-red-500/20 disabled:opacity-50"
+                className="flex items-center gap-2 rounded-md border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-sm font-medium text-red-500 transition-colors hover:bg-red-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50"
               >
+                {deleteState === "deleting" && <Spinner />}
                 {deleteState === "deleting" ? "Deleting…" : "Delete secret now"}
               </button>
               {deleteState === "error" && (
-                <span className="text-sm text-red-500">Couldn&apos;t delete. Try again.</span>
+                <span role="alert" className="text-sm text-red-500">
+                  Couldn&apos;t delete. Try again.
+                </span>
               )}
             </div>
           )}
@@ -166,7 +175,7 @@ export function CreateSecretForm() {
         <button
           type="button"
           onClick={handleReset}
-          className="mt-6 w-full rounded-md bg-brand px-4 py-2 text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90"
+          className="mt-6 w-full rounded-md bg-brand px-4 py-2 text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
         >
           Create another secret
         </button>
@@ -188,11 +197,14 @@ export function CreateSecretForm() {
         onChange={(e) => setSecret(e.target.value)}
         placeholder="Paste or type the secret to share…"
         rows={6}
-        className="mt-2 w-full resize-none rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-brand"
+        disabled={isSubmitting}
+        className="mt-2 w-full resize-none rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-60"
       />
-      {validationError && <p className="mt-1 text-sm text-red-500">{validationError}</p>}
+      <p aria-live="polite" className="mt-1 text-sm text-red-500 empty:hidden">
+        {validationError}
+      </p>
 
-      <div className="mt-4 grid grid-cols-2 gap-4">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="expiry" className="text-sm font-medium text-foreground">
             Expires after
@@ -201,7 +213,8 @@ export function CreateSecretForm() {
             id="expiry"
             value={expiryMinutes}
             onChange={(e) => setExpiryMinutes(Number(e.target.value))}
-            className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand"
+            disabled={isSubmitting}
+            className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-60"
           >
             {EXPIRY_OPTIONS.map((option) => (
               <option key={option.minutes} value={option.minutes}>
@@ -221,6 +234,7 @@ export function CreateSecretForm() {
             min={MAX_VIEWS_RANGE.min}
             max={MAX_VIEWS_RANGE.max}
             value={maxViews}
+            disabled={isSubmitting}
             onChange={(e) =>
               setMaxViews(
                 Math.min(
@@ -229,18 +243,21 @@ export function CreateSecretForm() {
                 ),
               )
             }
-            className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand"
+            className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-60"
           />
         </div>
       </div>
 
-      {submitError && <p className="mt-4 text-sm text-red-500">{submitError}</p>}
+      <p aria-live="polite" className="mt-4 text-sm text-red-500 empty:hidden">
+        {submitError}
+      </p>
 
       <button
         type="submit"
         disabled={isSubmitting}
-        className="mt-6 w-full rounded-md bg-brand px-4 py-2 text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+        className="mt-6 flex w-full items-center justify-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50"
       >
+        {isSubmitting && <Spinner />}
         {isSubmitting ? "Encrypting…" : "Create secret link"}
       </button>
     </form>

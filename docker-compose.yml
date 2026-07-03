@@ -30,5 +30,20 @@ services:
       redis:
         condition: service_healthy
 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Baked into the client bundle at build time, so this must be reachable
+        # from the *browser* (the host machine), not the internal Docker
+        # network — hence localhost:8080, the api service's published port.
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8080
+    container_name: snapsend-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
 volumes:
   redis-data:
