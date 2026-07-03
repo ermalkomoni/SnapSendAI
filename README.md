@@ -79,6 +79,10 @@ The app is then available at `http://localhost:3000`. `NEXT_PUBLIC_API_BASE_URL`
 - `POST /api/secrets` is rate-limited per client IP (fixed window, configurable via `RateLimiting` in `appsettings.json`) and has a request body size cap enforced at the Kestrel level (defense in depth on top of the per-field validation caps).
 - CORS is deny-by-default and only allows explicitly configured origins (`Cors:AllowedOrigins` in `appsettings.json`) — no wildcard is ever used.
 
+## Known limitations
+
+- **Link-preview bots can still burn a secret.** The view screen never fetches/decrypts on page load — it requires an explicit "Click to reveal" — which stops accidental burns from simple reloads. It does *not* stop a messaging app's link-preview crawler from following the link and consuming the one-time view if that crawler executes JavaScript and clicks through, or otherwise triggers navigation-driven fetches. Fully defeating preview bots (e.g. requiring a POST-only reveal action, or a captcha) is intentionally out of scope for this portfolio project.
+
 ## Documentation
 
 The full phased build plan lives in [`docs/plan/`](docs/plan), starting with [`00-project-context.md`](docs/plan/00-project-context.md).

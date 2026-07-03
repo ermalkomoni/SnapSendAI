@@ -36,3 +36,21 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
+
+/* Burn/destroy transition for the view-secret flow (Phase F4). */
+@keyframes dissolve {
+  0% {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(10px);
+    transform: scale(0.94);
+  }
+}
+
+.animate-dissolve {
+  animation: dissolve 700ms ease-in forwards;
+}
