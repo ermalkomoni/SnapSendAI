@@ -1,4 +1,4 @@
-import { DevHealthCheck } from "@/components/DevHealthCheck";
+import { CreateSecretForm } from "@/components/CreateSecretForm";
 
 export default function Home() {
   return (
@@ -10,13 +10,7 @@ export default function Home() {
         </p>
       </div>
 
-      <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-sm">
-        <p className="text-center text-sm text-foreground/60">
-          Create-secret form lands in Phase F3.
-        </p>
-      </div>
-
-      <DevHealthCheck />
+      <CreateSecretForm />
     </div>
   );
 }

@@ -62,7 +62,7 @@ The encryption key is **never** part of any request body, query string, or serve
 
 ### In scope for v1
 - Client-side AES-256-GCM encryption/decryption
-- Configurable expiry: 10 min / 1 hr / 1 day / 1 week
+- Configurable expiry: 5 min / 1 hr / 1 day / 1 week
 - Configurable max views (default: burn after 1st view), atomic race-safe burn
 - Manual "delete now" via a separate delete token
 - Shareable link with key in URL fragment

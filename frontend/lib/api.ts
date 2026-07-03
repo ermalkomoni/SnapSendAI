@@ -9,6 +9,20 @@
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 
+/** Mirrors CreateSecretRequest's [AllowedValues(5, 60, 1440, 10080)] in the backend. */
+export const EXPIRY_OPTIONS = [
+  { label: "5 minutes", minutes: 5 },
+  { label: "1 hour", minutes: 60 },
+  { label: "1 day", minutes: 1440 },
+  { label: "1 week", minutes: 10080 },
+] as const;
+
+/** Mirrors CreateSecretRequest's [Range(1, 10)] in the backend. */
+export const MAX_VIEWS_RANGE = { min: 1, max: 10 } as const;
+
+/** Mirrors CreateSecretRequest.MaxCiphertextLength (base64 chars) in the backend. */
+export const MAX_CIPHERTEXT_LENGTH = 140_000;
+
 export interface CreateSecretRequest {
   ciphertext: string;
   iv: string;
@@ -27,10 +41,18 @@ export interface GetSecretResponse {
   viewsRemaining: number;
 }
 
+/** Shape of ASP.NET Core's default validation failure body (RFC 7807 ProblemDetails). */
+interface ValidationProblemBody {
+  title?: string;
+  errors?: Record<string, string[]>;
+}
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    /** Field -> messages, populated when the API returned a validation ProblemDetails body (400s). */
+    public readonly validationErrors?: Record<string, string[]>,
   ) {
     super(message);
     this.name = "ApiError";
@@ -53,9 +75,20 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
 
   if (!response.ok) {
+    let validationErrors: Record<string, string[]> | undefined;
+    if (response.status === 400) {
+      try {
+        const body = (await response.json()) as ValidationProblemBody;
+        validationErrors = body.errors;
+      } catch {
+        // Body wasn't JSON (or was empty) — fall through with no field-level detail.
+      }
+    }
+
     throw new ApiError(
       response.status,
       `${init?.method ?? "GET"} ${path} failed with status ${response.status}`,
+      validationErrors,
     );
   }
 
