@@ -17,6 +17,7 @@ COPY . .
 # not a runtime environment variable.
 ARG NEXT_PUBLIC_API_BASE_URL
 ENV NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL}
+ENV BUILD_STANDALONE=true
 
 RUN npm run build
 

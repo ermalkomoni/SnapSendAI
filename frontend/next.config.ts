@@ -9,7 +9,10 @@ const nextConfig: NextConfig = {
   },
   // Produces a minimal `.next/standalone` server (only the files actually
   // needed at runtime) so the Docker runtime image doesn't need node_modules.
-  output: "standalone",
+  // Only enabled for the Docker build (via BUILD_STANDALONE) — Netlify's
+  // Next.js Runtime plugin doesn't support standalone output, it needs the
+  // default build output to wrap as Netlify Functions.
+  output: process.env.BUILD_STANDALONE === "true" ? "standalone" : undefined,
 };
 
 export default nextConfig;
