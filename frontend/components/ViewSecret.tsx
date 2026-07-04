@@ -7,6 +7,13 @@ import { decrypt, importKeyFromBase64, parseShareLink } from "@/lib/crypto";
 import { useHasMounted } from "@/lib/useHasMounted";
 import { Spinner } from "@/components/Spinner";
 import { CopyButton } from "@/components/CopyButton";
+import { Card } from "@/components/ui/Card";
+import { Button, buttonClasses } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import { AmbientGlow } from "@/components/AmbientGlow";
+import { BurnNotice } from "@/components/BurnNotice";
+import { GoneState } from "@/components/GoneState";
+import { CheckIcon, LockIcon } from "@/components/icons";
 
 type ViewState =
   | { phase: "checking-link" }
@@ -126,135 +133,186 @@ export function ViewSecret({ id }: { id: string }) {
     }, BURN_ANIMATION_MS);
   }
 
+  const isGone = state.phase === "not-available" || state.phase === "decrypt-failed";
+  const isBurned = state.phase === "burned";
+  const showHero = !isGone && !isBurned;
+  const glowVariant =
+    state.phase === "revealed" ||
+    state.phase === "burning" ||
+    state.phase === "burned" ||
+    state.phase === "not-available" ||
+    state.phase === "decrypt-failed"
+      ? "ember"
+      : "violet";
+
   return (
-    <div
-      aria-live="polite"
-      aria-busy={state.phase === "checking-link" || state.phase === "loading"}
-      className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-sm"
-    >
-      <div key={state.phase} className="animate-fade-in">
-        {state.phase === "checking-link" && (
-          <p className="flex items-center justify-center gap-2 text-sm text-foreground/60">
-            <Spinner /> Loading…
+    <div className="relative flex w-full flex-col items-center gap-8 px-6 pb-20 pt-6 sm:pt-10">
+      <AmbientGlow variant={glowVariant} />
+
+      {state.phase === "not-available" && <GoneState code="404 · SECRET_NOT_FOUND" />}
+
+      {state.phase === "decrypt-failed" && (
+        <GoneState
+          code="ERR · DECRYPT_FAILED"
+          heading="This secret couldn't be decrypted."
+          description={
+            <>
+              The link may be corrupted or incomplete.
+              <br />
+              There&apos;s no way to recover it without the exact original link.
+            </>
+          }
+        />
+      )}
+
+      {isBurned && (
+        <Card className="w-full max-w-md text-center">
+          <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-ember-1/15 text-ember-1">
+            <CheckIcon className="h-5 w-5" />
+          </span>
+          <h2 className="mt-3 font-display text-xl font-semibold text-text">Destroyed</h2>
+          <p className="mt-2 text-sm text-text-2">
+            This secret has been permanently deleted. It can&apos;t be viewed again.
           </p>
-        )}
+          <Link href="/" className={buttonClasses("primary", "mt-5 w-full")}>
+            Create your own secret
+          </Link>
+        </Card>
+      )}
 
-        {state.phase === "missing-key" && (
-          <>
-            <h2 className="text-lg font-semibold text-foreground">Link is incomplete</h2>
-            <p className="mt-2 text-sm text-foreground/60">
-              This link is missing its decryption key. Make sure you copied the entire link,
-              including everything after the <span className="font-mono">#</span>.
+      {showHero && (
+        <>
+          <div className="flex flex-col items-center gap-3 text-center">
+            <span className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.15em] text-text-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-ember-1" />
+              One-time secret
+            </span>
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-text sm:text-4xl">
+              Someone sent you a secret.
+            </h1>
+            <p className="max-w-sm text-sm text-text-2">
+              {state.phase === "revealed" || state.phase === "burning"
+                ? "It was decrypted just now, on this device, with the key from your link."
+                : "It stays encrypted until you choose to view it in this browser."}
             </p>
-          </>
-        )}
+          </div>
 
-        {state.phase === "gate" && (
-          <>
-            <h2 className="text-lg font-semibold text-foreground">You have a secret waiting</h2>
-            <p className="mt-2 text-sm text-foreground/60">
-              This can only be viewed once. Once revealed, it may be gone for good.
-            </p>
-            <button
-              type="button"
-              onClick={() => handleReveal(state.key)}
-              className="mt-4 w-full rounded-md bg-brand px-4 py-2 text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-            >
-              Click to reveal
-            </button>
-          </>
-        )}
+          <Card
+            aria-live="polite"
+            aria-busy={state.phase === "checking-link" || state.phase === "loading"}
+            className="w-full max-w-md"
+          >
+            <div key={state.phase} className="animate-fade-in">
+              {state.phase === "checking-link" && (
+                <p className="flex items-center justify-center gap-2 text-sm text-text-2">
+                  <Spinner /> Loading…
+                </p>
+              )}
 
-        {state.phase === "loading" && (
-          <p className="flex items-center justify-center gap-2 text-sm text-foreground/60">
-            <Spinner /> Decrypting…
-          </p>
-        )}
+              {state.phase === "missing-key" && (
+                <>
+                  <h2 className="text-lg font-semibold text-text">Link is incomplete</h2>
+                  <p className="mt-2 text-sm text-text-2">
+                    This link is missing its decryption key. Make sure you copied the entire
+                    link, including everything after the{" "}
+                    <span className="font-mono text-text">#</span>.
+                  </p>
+                </>
+              )}
 
-        {(state.phase === "revealed" || state.phase === "burning") && (
-          <>
-            <h2 className="text-lg font-semibold text-foreground">Secret revealed</h2>
-            <div className="relative mt-3">
-              <pre
-                className={`max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-background p-4 pr-12 font-sans text-sm text-foreground ${
-                  state.phase === "burning" ? "animate-dissolve" : ""
-                }`}
-              >
-                {state.plaintext}
-              </pre>
-              {state.phase === "revealed" && (
-                <CopyButton value={state.plaintext} label="Copy secret" iconOnly className="absolute right-2 top-2" />
+              {state.phase === "gate" && (
+                <>
+                  <p className="text-sm text-text-2">
+                    This can only be viewed once. Once revealed, it may be gone for good.
+                  </p>
+                  <Button
+                    type="button"
+                    onClick={() => handleReveal(state.key)}
+                    className="mt-4 w-full"
+                  >
+                    Click to reveal
+                  </Button>
+                </>
+              )}
+
+              {state.phase === "loading" && (
+                <p className="flex items-center justify-center gap-2 text-sm text-text-2">
+                  <Spinner /> Decrypting…
+                </p>
+              )}
+
+              {(state.phase === "revealed" || state.phase === "burning") && (
+                <>
+                  <div className="flex items-center justify-between">
+                    <p className="font-mono text-xs uppercase tracking-[0.15em] text-text-2">
+                      Decrypted secret
+                    </p>
+                    {state.phase === "revealed" && (
+                      <Chip tone={state.viewsRemaining === 0 ? "ember" : "cyan"}>
+                        {state.viewsRemaining} view{state.viewsRemaining === 1 ? "" : "s"}{" "}
+                        remaining
+                      </Chip>
+                    )}
+                  </div>
+
+                  <div className="relative mt-3">
+                    <pre
+                      className={`max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-btn border border-border-soft bg-inset p-4 pr-12 font-mono text-sm text-text ${
+                        state.phase === "burning" ? "animate-dissolve" : ""
+                      }`}
+                    >
+                      {state.plaintext}
+                    </pre>
+                    {state.phase === "revealed" && (
+                      <CopyButton
+                        value={state.plaintext}
+                        label="Copy secret"
+                        iconOnly
+                        className="absolute right-2 top-2"
+                      />
+                    )}
+                  </div>
+
+                  {state.phase === "revealed" && state.viewsRemaining === 0 && (
+                    <div className="mt-4 space-y-3">
+                      <BurnNotice />
+                      <button
+                        type="button"
+                        onClick={handleDestroy}
+                        className="w-full rounded-btn border border-ember-2/40 bg-ember-2/10 px-4 py-2 text-sm font-medium text-ember-2 transition-colors hover:bg-ember-2/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-ember-2 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                      >
+                        Done reading — clear this screen
+                      </button>
+                    </div>
+                  )}
+
+                  <p className="mt-5 flex items-center gap-2 text-xs text-text-2">
+                    <LockIcon className="h-3.5 w-3.5 text-text-3" />
+                    The server never saw the plaintext — decryption happened entirely in your
+                    browser.
+                  </p>
+                </>
+              )}
+
+              {state.phase === "error" && (
+                <>
+                  <h2 className="text-lg font-semibold text-text">Something went wrong</h2>
+                  <p className="mt-2 text-sm text-text-2">
+                    Couldn&apos;t reach the server. Check your connection and try again.
+                  </p>
+                  <Button
+                    type="button"
+                    onClick={() => handleReveal(state.key)}
+                    className="mt-4 w-full"
+                  >
+                    Try again
+                  </Button>
+                </>
               )}
             </div>
-
-            {state.phase === "revealed" && state.viewsRemaining === 0 && (
-              <button
-                type="button"
-                onClick={handleDestroy}
-                className="mt-4 w-full rounded-md border border-red-500/40 bg-red-500/10 px-4 py-2 text-sm font-medium text-red-500 transition-colors hover:bg-red-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-              >
-                Done reading? Destroy it!
-              </button>
-            )}
-
-            {state.phase === "revealed" && state.viewsRemaining > 0 && (
-              <p className="mt-3 text-sm text-foreground/60">
-                {state.viewsRemaining} view{state.viewsRemaining === 1 ? "" : "s"} remaining for
-                this link.
-              </p>
-            )}
-          </>
-        )}
-
-        {state.phase === "burned" && (
-          <>
-            <h2 className="text-lg font-semibold text-foreground">✓ Destroyed</h2>
-            <p className="mt-2 text-sm text-foreground/60">
-              This secret has been permanently deleted. It can&apos;t be viewed again.
-            </p>
-            <Link
-              href="/"
-              className="mt-4 inline-block w-full rounded-md bg-brand px-4 py-2 text-center text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-            >
-              Create your own secret
-            </Link>
-          </>
-        )}
-
-        {state.phase === "not-available" && (
-          <>
-            <h2 className="text-lg font-semibold text-foreground">Secret not available</h2>
-            <p className="mt-2 text-sm text-foreground/60">
-              This link is invalid, expired, or has already been viewed.
-            </p>
-          </>
-        )}
-
-        {state.phase === "decrypt-failed" && (
-          <>
-            <h2 className="text-lg font-semibold text-foreground">Couldn&apos;t decrypt</h2>
-            <p className="mt-2 text-sm text-foreground/60">
-              This secret couldn&apos;t be decrypted. The link may be corrupted or incomplete.
-            </p>
-          </>
-        )}
-
-        {state.phase === "error" && (
-          <>
-            <h2 className="text-lg font-semibold text-foreground">Something went wrong</h2>
-            <p className="mt-2 text-sm text-foreground/60">
-              Couldn&apos;t reach the server. Check your connection and try again.
-            </p>
-            <button
-              type="button"
-              onClick={() => handleReveal(state.key)}
-              className="mt-4 w-full rounded-md bg-brand px-4 py-2 text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-            >
-              Try again
-            </button>
-          </>
-        )}
-      </div>
+          </Card>
+        </>
+      )}
     </div>
   );
 }

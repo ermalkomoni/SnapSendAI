@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
 import Script from "next/script";
-import { ThemeToggle, THEME_STORAGE_KEY } from "@/components/ThemeToggle";
+import { THEME_STORAGE_KEY } from "@/components/ThemeToggle";
+import { SiteHeader } from "@/components/SiteHeader";
+import { BackgroundGrid } from "@/components/BackgroundGrid";
 import "./globals.css";
 
 // Runs before first paint (blocking, in <head>) so the correct theme applies
@@ -16,14 +18,22 @@ const themeInitScript = `
 })();
 `;
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
   subsets: ["latin"],
+  weight: ["500", "600", "700"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
 });
 
 export const metadata: Metadata = {
@@ -40,9 +50,12 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body
+        suppressHydrationWarning
+        className="relative min-h-full flex flex-col bg-bg text-text"
+      >
         {/*
           `beforeInteractive` is the Next.js-blessed way to run a script ahead
           of hydration (it's injected into the initial HTML and executed
@@ -53,7 +66,8 @@ export default function RootLayout({
         <Script id="theme-init" strategy="beforeInteractive">
           {themeInitScript}
         </Script>
-        <ThemeToggle />
+        <BackgroundGrid />
+        <SiteHeader />
         {children}
       </body>
     </html>

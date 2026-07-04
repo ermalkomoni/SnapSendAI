@@ -52,9 +52,9 @@ export function CopyButton({ value, label = "Copy", className = "", iconOnly = f
   };
 
   const colorClassByState: Record<CopyState, string> = {
-    idle: "border-border text-foreground hover:bg-border/50",
-    copied: "border-emerald-500/40 text-emerald-500",
-    failed: "border-red-500/40 text-red-500",
+    idle: "border-border text-text-2 hover:bg-border-soft hover:text-text",
+    copied: "border-green/40 text-green",
+    failed: "border-ember-2/40 text-ember-2",
   };
 
   if (iconOnly) {
@@ -64,7 +64,7 @@ export function CopyButton({ value, label = "Copy", className = "", iconOnly = f
         onClick={handleClick}
         aria-label={labelByState[state]}
         title={labelByState[state]}
-        className={`flex h-8 w-8 items-center justify-center rounded-md border bg-surface transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${colorClassByState[state]} ${className}`}
+        className={`flex h-8 w-8 items-center justify-center rounded-btn border bg-surface transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${colorClassByState[state]} ${className}`}
       >
         {state === "copied" ? <CheckIcon /> : <ClipboardIcon />}
       </button>
@@ -75,7 +75,7 @@ export function CopyButton({ value, label = "Copy", className = "", iconOnly = f
     <button
       type="button"
       onClick={handleClick}
-      className={`flex items-center justify-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${colorClassByState[state]} ${className}`}
+      className={`flex items-center justify-center gap-1.5 rounded-btn border bg-inset px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${colorClassByState[state]} ${className}`}
     >
       {state === "copied" && <CheckIcon />}
       {labelByState[state]}

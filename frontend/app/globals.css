@@ -1,23 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  /* Light theme values are a placeholder derived from the pre-redesign
+   * palette — a dedicated light mockup lands in a follow-up pass. Keeping
+   * every token name identical to `.dark` is what lets the toggle keep
+   * working today without a rewrite once that mockup arrives. */
+  --bg: #f8fafc;
   --surface: #ffffff;
+  --card: #ffffff;
+  --inset: #f1f5f9;
   --border: #e2e8f0;
-  --brand: #7c3aed;
-  --brand-foreground: #ffffff;
-}
+  --border-soft: #eef2f7;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-surface: var(--surface);
-  --color-border: var(--border);
-  --color-brand: var(--brand);
-  --color-brand-foreground: var(--brand-foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --text: #0f172a;
+  --text-2: #475569;
+  --text-3: #94a3b8;
+
+  --violet: #7c3aed;
+  --cyan: #0891b2;
+  --green: #059669;
+  --ember-1: #ea580c;
+  --ember-2: #dc2626;
+
+  --shadow-card-raw: 0 20px 45px -24px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(124, 58, 237, 0.04);
+  --shadow-btn-raw: 0 8px 20px -6px rgba(124, 58, 237, 0.35);
 }
 
 /*
@@ -27,19 +33,74 @@
  * default when the visitor hasn't chosen explicitly yet).
  */
 .dark {
-  --background: #020617;
-  --foreground: #f1f5f9;
-  --surface: #0f172a;
-  --border: #1e293b;
-  --brand: #a78bfa;
-  --brand-foreground: #1e1b4b;
+  --bg: #07070d;
+  --surface: #0c0c15;
+  --card: #0f0f1a;
+  --inset: #0a0a12;
+  --border: #1d1d30;
+  --border-soft: #161624;
+
+  --text: #f2f2f8;
+  --text-2: #9c9cb6;
+  --text-3: #5e5e7a;
+
+  --violet: #8b5cf6;
+  --cyan: #22d3ee;
+  --green: #34d399;
+  --ember-1: #f97316;
+  --ember-2: #ef4444;
+
+  --shadow-card-raw: 0 24px 60px -24px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(139, 92, 246, 0.06);
+  --shadow-btn-raw: 0 8px 26px -6px rgba(139, 92, 246, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-inset: var(--inset);
+  --color-border: var(--border);
+  --color-border-soft: var(--border-soft);
+
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+
+  --color-violet: var(--violet);
+  --color-cyan: var(--cyan);
+  --color-green: var(--green);
+  --color-ember-1: var(--ember-1);
+  --color-ember-2: var(--ember-2);
+
+  --font-display: var(--font-space-grotesk);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains-mono);
+
+  --radius-card: 16px;
+  --radius-btn: 10px;
+  --radius-icon: 9px;
+
+  --shadow-card: var(--shadow-card-raw);
+  --shadow-btn: var(--shadow-btn-raw);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--bg);
+  color: var(--text);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
   transition: background-color 150ms ease, color 150ms ease;
+}
+
+/* Faint violet grid, fixed behind all page content, fading out via the mask
+ * so it reads as an ambient texture near the top of the page rather than a
+ * hard-edged pattern. See components/BackgroundGrid.tsx. */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(139, 92, 246, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(139, 92, 246, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 40%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 40%, transparent 100%);
 }
 
 /* Burn/destroy transition for the view-secret flow (Phase F4). */
@@ -75,4 +136,18 @@ body {
 
 .animate-fade-in {
   animation: fade-in 300ms ease-out;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.animate-pulse-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
 }

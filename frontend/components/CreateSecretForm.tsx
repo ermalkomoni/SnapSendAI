@@ -13,6 +13,14 @@ import {
 import { buildShareLink, encrypt, exportKeyToBase64, generateKey } from "@/lib/crypto";
 import { CopyButton } from "@/components/CopyButton";
 import { Spinner } from "@/components/Spinner";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { Stepper } from "@/components/ui/Stepper";
+import { TrustSignals } from "@/components/TrustSignals";
+import { ShareLinkBox } from "@/components/ShareLinkBox";
+import { CheckIcon, ClockIcon, EyeIcon, LockIcon, TrashIcon } from "@/components/icons";
 
 type CreateResult = {
   shareLink: string;
@@ -21,6 +29,14 @@ type CreateResult = {
 };
 
 type DeleteState = "idle" | "deleting" | "deleted" | "error";
+
+/** Cosmetic display cap on the textarea — the real limit enforced after encryption is MAX_CIPHERTEXT_LENGTH. */
+const SECRET_CHAR_LIMIT = 10_000;
+
+const EXPIRY_SEGMENTS = EXPIRY_OPTIONS.map((option) => ({
+  label: option.label.replace("minutes", "min"),
+  value: option.minutes,
+}));
 
 function describeError(error: unknown): string {
   if (error instanceof ApiError) {
@@ -116,150 +132,214 @@ export function CreateSecretForm() {
   }
 
   if (result) {
+    const expiryLabel =
+      EXPIRY_OPTIONS.find((option) => option.minutes === expiryMinutes)?.label ?? "";
+
     return (
-      <div className="w-full max-w-md animate-fade-in rounded-xl border border-border bg-surface p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-foreground">Your secret link is ready</h2>
-        <p className="mt-1 text-sm text-foreground/60">
-          Share this link. It only works until it&apos;s viewed or it expires.
-        </p>
-
-        <div
-          role="img"
-          aria-label="QR code encoding the share link"
-          className="mt-4 flex items-center justify-center rounded-lg border border-border bg-background p-4"
-        >
-          <QRCodeSVG value={result.shareLink} size={160} aria-hidden="true" />
-        </div>
-
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
-          <input
-            readOnly
-            aria-label="Share link"
-            value={result.shareLink}
-            className="w-full min-w-0 truncate rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand"
-            onFocus={(e) => e.currentTarget.select()}
-          />
-          <CopyButton value={result.shareLink} className="shrink-0" />
-        </div>
-
-        <div className="mt-6 border-t border-border pt-4">
-          <p className="text-sm font-medium text-foreground">Made a mistake?</p>
-          <p className="mt-1 text-sm text-foreground/60">
-            This delete token is different from the share link above, it lets{" "}
-            <span className="font-medium">you</span> revoke the secret early, before anyone
-            views it. Don&apos;t share it with the recipient.
+      <div className="flex w-full max-w-[900px] animate-fade-in flex-col items-center gap-8">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-green/15 text-green">
+            <CheckIcon className="h-5 w-5" />
+          </span>
+          <h2 className="font-display text-2xl font-semibold text-text sm:text-3xl">
+            Secret encrypted &amp; stored
+          </h2>
+          <p className="max-w-sm text-sm text-text-2">
+            Anyone with this link can view it once. It won&apos;t be shown again, so copy it
+            before you leave.
           </p>
-
-          {deleteState === "deleted" ? (
-            <p className="mt-3 text-sm text-emerald-500">✓ Secret deleted</p>
-          ) : (
-            <div className="mt-3 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={deleteState === "deleting"}
-                className="flex items-center gap-2 rounded-md border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-sm font-medium text-red-500 transition-colors hover:bg-red-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {deleteState === "deleting" && <Spinner />}
-                {deleteState === "deleting" ? "Deleting…" : "Delete secret now"}
-              </button>
-              {deleteState === "error" && (
-                <span role="alert" className="text-sm text-red-500">
-                  Couldn&apos;t delete. Try again.
-                </span>
-              )}
-            </div>
-          )}
         </div>
 
-        <button
-          type="button"
-          onClick={handleReset}
-          className="mt-6 w-full rounded-md bg-brand px-4 py-2 text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-        >
-          Create another secret
-        </button>
+        <Card className="w-full">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_1px_220px]">
+            <div className="min-w-0">
+              <p className="font-mono text-xs uppercase tracking-[0.15em] text-text-2">
+                One-time link
+              </p>
+              <div className="mt-2">
+                <ShareLinkBox shareLink={result.shareLink} id={result.id} />
+              </div>
+              <p className="mt-2 text-xs text-text-3">
+                The <span className="font-mono text-cyan">#key</span> fragment is never sent to
+                any server — browsers strip it from requests. Decryption happens entirely on the
+                recipient&apos;s device.
+              </p>
+
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                <CopyButton
+                  value={result.shareLink}
+                  label="Copy link"
+                  className="justify-center sm:flex-none"
+                />
+                <Button type="button" variant="outline" onClick={handleReset}>
+                  Create another
+                </Button>
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Chip tone="cyan" icon={<ClockIcon className="h-3.5 w-3.5" />}>
+                  Expires in {expiryLabel}
+                </Chip>
+                <Chip tone="violet" icon={<EyeIcon className="h-3.5 w-3.5" />}>
+                  Burns after {maxViews} view{maxViews === 1 ? "" : "s"}
+                </Chip>
+              </div>
+
+              <div className="mt-5 border-t border-border-soft pt-4">
+                {deleteState === "deleted" ? (
+                  <p className="text-sm text-green">✓ Secret deleted</p>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-text-2">
+                      Changed your mind? You can revoke it before it&apos;s opened.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleDelete}
+                      disabled={deleteState === "deleting"}
+                      className="flex items-center gap-1.5 text-xs font-medium text-ember-2 transition-colors hover:text-ember-2/80 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {deleteState === "deleting" ? (
+                        <Spinner />
+                      ) : (
+                        <TrashIcon className="h-3.5 w-3.5" />
+                      )}
+                      {deleteState === "deleting" ? "Deleting…" : "Delete now"}
+                    </button>
+                  </div>
+                )}
+                {deleteState === "error" && (
+                  <p role="alert" className="mt-2 text-xs text-ember-2">
+                    Couldn&apos;t delete. Try again.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div aria-hidden="true" className="hidden bg-border-soft lg:block" />
+
+            <div className="flex flex-col items-center gap-2 lg:items-start">
+              <p className="font-mono text-xs uppercase tracking-[0.15em] text-text-2">
+                Scan on mobile
+              </p>
+              <div
+                role="img"
+                aria-label="QR code encoding the share link"
+                className="flex items-center justify-center rounded-card border border-border-soft bg-inset p-4"
+              >
+                <QRCodeSVG value={result.shareLink} size={160} aria-hidden="true" />
+              </div>
+              <p className="max-w-[200px] text-center text-xs text-text-3 lg:text-left">
+                Carries the full link, key included — treat it like the secret itself.
+              </p>
+            </div>
+          </div>
+        </Card>
       </div>
     );
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-sm"
-    >
-      <label htmlFor="secret" className="text-sm font-medium text-foreground">
-        Secret
-      </label>
-      <textarea
-        id="secret"
-        value={secret}
-        onChange={(e) => setSecret(e.target.value)}
-        placeholder="Paste or type the secret to share…"
-        rows={6}
-        disabled={isSubmitting}
-        className="mt-2 w-full resize-none rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-60"
-      />
-      <p aria-live="polite" className="mt-1 text-sm text-red-500 empty:hidden">
-        {validationError}
-      </p>
-
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="expiry" className="text-sm font-medium text-foreground">
-            Expires after
-          </label>
-          <select
-            id="expiry"
-            value={expiryMinutes}
-            onChange={(e) => setExpiryMinutes(Number(e.target.value))}
-            disabled={isSubmitting}
-            className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-60"
-          >
-            {EXPIRY_OPTIONS.map((option) => (
-              <option key={option.minutes} value={option.minutes}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="maxViews" className="text-sm font-medium text-foreground">
-            Max views
-          </label>
-          <input
-            id="maxViews"
-            type="number"
-            min={MAX_VIEWS_RANGE.min}
-            max={MAX_VIEWS_RANGE.max}
-            value={maxViews}
-            disabled={isSubmitting}
-            onChange={(e) =>
-              setMaxViews(
-                Math.min(
-                  MAX_VIEWS_RANGE.max,
-                  Math.max(MAX_VIEWS_RANGE.min, Number(e.target.value) || MAX_VIEWS_RANGE.min),
-                ),
-              )
-            }
-            className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand disabled:opacity-60"
-          />
-        </div>
+    <div className="flex w-full flex-col items-center gap-10">
+      <div className="flex flex-col items-center gap-4 text-center">
+        <span className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.15em] text-text-2">
+          <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-green" />
+          Zero-knowledge secret sharing
+        </span>
+        <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-text sm:text-5xl">
+          Share a secret that
+          <br />
+          <span className="bg-gradient-to-r from-violet to-cyan bg-clip-text text-transparent">
+            destroys itself.
+          </span>
+        </h1>
+        <p className="max-w-md text-sm text-text-2 sm:text-base">
+          Encrypted in your browser with{" "}
+          <span className="font-mono text-text">AES-256-GCM</span> before anything is sent. The
+          server only ever stores ciphertext it can&apos;t read.
+        </p>
       </div>
 
-      <p aria-live="polite" className="mt-4 text-sm text-red-500 empty:hidden">
-        {submitError}
-      </p>
+      <form onSubmit={handleSubmit} className="w-full max-w-[660px]">
+        <Card>
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="secret"
+              className="font-mono text-xs uppercase tracking-[0.15em] text-text-2"
+            >
+              Secret
+            </label>
+            <span className="font-mono text-xs text-text-3">
+              {secret.length.toLocaleString()} / {SECRET_CHAR_LIMIT.toLocaleString()}
+            </span>
+          </div>
+          <textarea
+            id="secret"
+            value={secret}
+            onChange={(e) => setSecret(e.target.value)}
+            placeholder="Paste an API key, password, or message…"
+            rows={6}
+            maxLength={SECRET_CHAR_LIMIT}
+            disabled={isSubmitting}
+            className="mt-2 w-full resize-none rounded-btn border border-border-soft bg-inset px-3 py-2.5 font-mono text-sm text-text placeholder:text-text-3 focus:outline-none focus:ring-2 focus:ring-violet disabled:opacity-60"
+          />
+          <p aria-live="polite" className="mt-1 text-sm text-ember-2 empty:hidden">
+            {validationError}
+          </p>
 
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="mt-6 flex w-full items-center justify-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {isSubmitting && <Spinner />}
-        {isSubmitting ? "Encrypting…" : "Create secret link"}
-      </button>
-    </form>
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="font-mono text-xs uppercase tracking-[0.15em] text-text-2">
+                Expires after
+              </label>
+              <div className="mt-2">
+                <SegmentedControl
+                  label="Expires after"
+                  options={EXPIRY_SEGMENTS}
+                  value={expiryMinutes}
+                  onChange={setExpiryMinutes}
+                  disabled={isSubmitting}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="font-mono text-xs uppercase tracking-[0.15em] text-text-2">
+                Max views
+              </label>
+              <div className="mt-2">
+                <Stepper
+                  label="max views"
+                  value={maxViews}
+                  min={MAX_VIEWS_RANGE.min}
+                  max={MAX_VIEWS_RANGE.max}
+                  disabled={isSubmitting}
+                  onChange={setMaxViews}
+                />
+              </div>
+            </div>
+          </div>
+
+          <p aria-live="polite" className="mt-4 text-sm text-ember-2 empty:hidden">
+            {submitError}
+          </p>
+
+          <div className="mt-6 flex flex-col gap-4 border-t border-border-soft pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="flex items-center gap-2 text-xs text-text-2">
+              <LockIcon className="h-3.5 w-3.5 text-green" />
+              Encrypted locally —{" "}
+              <span className="font-medium text-text">the key never leaves this tab</span>
+            </p>
+            <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto">
+              {isSubmitting && <Spinner />}
+              {isSubmitting ? "Encrypting…" : "Encrypt & create link"}
+              {!isSubmitting && <span aria-hidden="true">→</span>}
+            </Button>
+          </div>
+        </Card>
+      </form>
+
+      <TrustSignals />
+    </div>
   );
 }
