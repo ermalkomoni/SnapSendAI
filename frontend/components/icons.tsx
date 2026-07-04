@@ -68,3 +68,40 @@ export function BoltIcon({ className = "h-4 w-4" }: IconProps) {
     </svg>
   );
 }
+
+export function XIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+      <path strokeLinecap="round" d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
+
+export function EyeOffIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 3l18 18" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M10.6 5.2A10.6 10.6 0 0112 5c6.4 0 10 7 10 7a17.9 17.9 0 01-3.3 4.2M6.5 6.6C4.6 8 3 10 2 12c0 0 3.6 7 10 7 1.3 0 2.5-.2 3.6-.6" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9.9 9.9a3 3 0 004.2 4.2" />
+    </svg>
+  );
+}
+
+export function ServerIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+      <rect x="3" y="4" width="18" height="6" rx="1.5" />
+      <rect x="3" y="14" width="18" height="6" rx="1.5" />
+      <path strokeLinecap="round" d="M7 7h.01M7 17h.01" />
+    </svg>
+  );
+}
+
+export function KeyIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+      <circle cx="8" cy="15" r="4" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M11 12l9-9m0 0v4m0-4h-4" />
+    </svg>
+  );
+}

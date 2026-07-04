@@ -17,7 +17,6 @@ export function GoneState({
     <>
       It may have expired, hit its view limit, or never existed.
       <br />
-      There&apos;s no way to recover it — that&apos;s the point.
     </>
   ),
 }: GoneStateProps) {
@@ -37,7 +36,6 @@ export function GoneState({
         <Link href="/" className={buttonClasses("primary")}>
           Create your own secret
         </Link>
-        <span className={buttonClasses("ghost")}>How SnapSend works</span>
       </div>
     </div>
   );

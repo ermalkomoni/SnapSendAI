@@ -12,19 +12,19 @@ interface TrustSignal {
 const SIGNALS: TrustSignal[] = [
   {
     title: "Zero-knowledge server",
-    description: "Decryption keys live in the URL fragment — they're never sent to any server.",
+    description: "Decryption keys live in the URL fragment, they're never sent to any server",
     icon: <LockIcon />,
     tone: "green",
   },
   {
     title: "Burns after reading",
-    description: "Destroyed atomically after the last view — race-safe, no leftovers.",
+    description: "Destroyed atomically after the last view, race-safe and no leftovers",
     icon: <FlameIcon />,
     tone: "ember",
   },
   {
     title: "Expires automatically",
-    description: "Native TTL removes it even if the link is never opened.",
+    description: "Native TTL removes it even if the link is never opened",
     icon: <ClockIcon />,
     tone: "cyan",
   },

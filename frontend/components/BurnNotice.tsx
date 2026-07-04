@@ -9,7 +9,7 @@ export function BurnNotice() {
           <FlameIcon />
         </span>
         <div>
-          <p className="font-semibold text-ember-1">Final view — this secret has been destroyed</p>
+          <p className="font-semibold text-ember-1">Final view, this secret has been destroyed</p>
           <p className="mt-1 text-sm text-text-2">
             It was deleted from the server the moment it loaded. Refreshing won&apos;t bring it
             back, so copy it now if you need it.

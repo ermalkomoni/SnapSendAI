@@ -18,9 +18,20 @@ export function SiteHeader() {
       </Link>
 
       <nav className="flex items-center gap-5 sm:gap-6">
-        {/* Placeholder nav — intentionally inert until a real destination (repo URL / docs) is decided. */}
-        <span className="hidden select-none text-sm text-text-2 sm:inline">How it works</span>
-        <span className="hidden select-none text-sm text-text-2 sm:inline">GitHub</span>
+        <Link
+          href="/how-it-works"
+          className="hidden text-sm text-text-2 transition-colors hover:text-text sm:inline"
+        >
+          How it works
+        </Link>
+        <a
+          href="https://github.com/ermalkomoni/SnapSendAI"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hidden text-sm text-text-2 transition-colors hover:text-text sm:inline"
+        >
+          GitHub
+        </a>
         <ThemeToggle />
       </nav>
     </header>

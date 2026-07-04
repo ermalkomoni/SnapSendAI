@@ -65,6 +65,7 @@ export function CreateSecretForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [result, setResult] = useState<CreateResult | null>(null);
   const [deleteState, setDeleteState] = useState<DeleteState>("idle");
+  const [isSecretFocused, setIsSecretFocused] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -159,11 +160,6 @@ export function CreateSecretForm() {
               <div className="mt-2">
                 <ShareLinkBox shareLink={result.shareLink} id={result.id} />
               </div>
-              <p className="mt-2 text-xs text-text-3">
-                The <span className="font-mono text-cyan">#key</span> fragment is never sent to
-                any server — browsers strip it from requests. Decryption happens entirely on the
-                recipient&apos;s device.
-              </p>
 
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                 <CopyButton
@@ -218,7 +214,7 @@ export function CreateSecretForm() {
 
             <div aria-hidden="true" className="hidden bg-border-soft lg:block" />
 
-            <div className="flex flex-col items-center gap-2 lg:items-start">
+            <div className="flex flex-col items-center gap-2 text-center">
               <p className="font-mono text-xs uppercase tracking-[0.15em] text-text-2">
                 Scan on mobile
               </p>
@@ -229,8 +225,8 @@ export function CreateSecretForm() {
               >
                 <QRCodeSVG value={result.shareLink} size={160} aria-hidden="true" />
               </div>
-              <p className="max-w-[200px] text-center text-xs text-text-3 lg:text-left">
-                Carries the full link, key included — treat it like the secret itself.
+              <p className="max-w-[200px] text-center text-xs text-text-3">
+                Carries the full link, treat it like the secret itself!
               </p>
             </div>
           </div>
@@ -250,13 +246,13 @@ export function CreateSecretForm() {
           Share a secret that
           <br />
           <span className="bg-gradient-to-r from-violet to-cyan bg-clip-text text-transparent">
-            destroys itself.
+            destroys itself
           </span>
         </h1>
         <p className="max-w-md text-sm text-text-2 sm:text-base">
           Encrypted in your browser with{" "}
-          <span className="font-mono text-text">AES-256-GCM</span> before anything is sent. The
-          server only ever stores ciphertext it can&apos;t read.
+          <span className="font-mono text-text">AES-256-GCM </span> before anything is sent. The
+          server only ever stores ciphertext it can&apos;t read
         </p>
       </div>
 
@@ -273,21 +269,31 @@ export function CreateSecretForm() {
               {secret.length.toLocaleString()} / {SECRET_CHAR_LIMIT.toLocaleString()}
             </span>
           </div>
-          <textarea
-            id="secret"
-            value={secret}
-            onChange={(e) => setSecret(e.target.value)}
-            placeholder="Paste an API key, password, or message…"
-            rows={6}
-            maxLength={SECRET_CHAR_LIMIT}
-            disabled={isSubmitting}
-            className="mt-2 w-full resize-none rounded-btn border border-border-soft bg-inset px-3 py-2.5 font-mono text-sm text-text placeholder:text-text-3 focus:outline-none focus:ring-2 focus:ring-violet disabled:opacity-60"
-          />
+          <div className="relative mt-2">
+            {secret.length === 0 && !isSecretFocused && (
+              <span
+                aria-hidden="true"
+                className="animate-blink-caret pointer-events-none absolute left-3 top-3 h-4 w-[3px] bg-violet"
+              />
+            )}
+            <textarea
+              id="secret"
+              value={secret}
+              onChange={(e) => setSecret(e.target.value)}
+              onFocus={() => setIsSecretFocused(true)}
+              onBlur={() => setIsSecretFocused(false)}
+              placeholder="Paste an API key, password, or message…"
+              rows={6}
+              maxLength={SECRET_CHAR_LIMIT}
+              disabled={isSubmitting}
+              className="w-full resize-none rounded-btn border border-border-soft bg-inset px-3 py-2.5 font-mono text-sm text-text placeholder:text-text-3 focus:outline-none focus:ring-2 focus:ring-violet disabled:opacity-60"
+            />
+          </div>
           <p aria-live="polite" className="mt-1 text-sm text-ember-2 empty:hidden">
             {validationError}
           </p>
 
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-[7fr_3fr]">
             <div>
               <label className="font-mono text-xs uppercase tracking-[0.15em] text-text-2">
                 Expires after
@@ -327,7 +333,7 @@ export function CreateSecretForm() {
           <div className="mt-6 flex flex-col gap-4 border-t border-border-soft pt-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="flex items-center gap-2 text-xs text-text-2">
               <LockIcon className="h-3.5 w-3.5 text-green" />
-              Encrypted locally —{" "}
+              Encrypted locally - {" "}
               <span className="font-medium text-text">the key never leaves this tab</span>
             </p>
             <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto">

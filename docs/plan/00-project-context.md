@@ -18,7 +18,7 @@ Demonstrates: security-conscious design, clean N-tier .NET backend, modern Next.
 2. Browser encrypts the secret locally using the Web Crypto API.
 3. Browser sends only the ciphertext to the API. The key is never transmitted.
 4. The API stores the ciphertext in Redis with a TTL matching the requested expiry.
-5. The share link is built as `https://app/s/{id}#key={base64key}`. The `#key=` fragment is never sent to any server by the browser — this is a hard guarantee of the URL spec, not an app-level choice.
+5. The share link is built as `https://app/s/{id}#key={base64key}`. The `#key` fragment is never sent to any server by the browser — this is a hard guarantee of the URL spec, not an app-level choice.
 6. The recipient's browser fetches the ciphertext by `{id}`, decrypts it locally using the fragment key, and displays it once.
 7. The secret is destroyed atomically after the last permitted view, or when its TTL expires — whichever comes first.
 

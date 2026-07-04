@@ -16,7 +16,7 @@ export function ShareLinkBox({ shareLink, id }: { shareLink: string; id: string 
     <div
       role="img"
       aria-label={shareLink}
-      className="overflow-x-auto rounded-btn border border-border-soft bg-inset px-4 py-3"
+      className="scrollbar-thin overflow-x-auto rounded-btn border border-violet/30 bg-inset px-4 py-3 shadow-[0_0_0_1px_rgba(139,92,246,0.08),0_0_18px_-6px_rgba(139,92,246,0.55)]"
     >
       <p aria-hidden="true" className="whitespace-nowrap font-mono text-sm">
         <span className="text-text-3">{baseUrl}</span>

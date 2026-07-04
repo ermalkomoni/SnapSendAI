@@ -149,7 +149,7 @@ export function ViewSecret({ id }: { id: string }) {
     <div className="relative flex w-full flex-col items-center gap-8 px-6 pb-20 pt-6 sm:pt-10">
       <AmbientGlow variant={glowVariant} />
 
-      {state.phase === "not-available" && <GoneState code="404 · SECRET_NOT_FOUND" />}
+      {state.phase === "not-available" && <GoneState code="SECRET NOT FOUND" />}
 
       {state.phase === "decrypt-failed" && (
         <GoneState
@@ -281,14 +281,14 @@ export function ViewSecret({ id }: { id: string }) {
                         onClick={handleDestroy}
                         className="w-full rounded-btn border border-ember-2/40 bg-ember-2/10 px-4 py-2 text-sm font-medium text-ember-2 transition-colors hover:bg-ember-2/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-ember-2 focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                       >
-                        Done reading — clear this screen
+                        Delete secret now
                       </button>
                     </div>
                   )}
 
                   <p className="mt-5 flex items-center gap-2 text-xs text-text-2">
                     <LockIcon className="h-3.5 w-3.5 text-text-3" />
-                    The server never saw the plaintext — decryption happened entirely in your
+                    The server never saw the plaintext, decryption happened entirely in your
                     browser.
                   </p>
                 </>

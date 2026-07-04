@@ -138,6 +138,25 @@ body {
   animation: fade-in 300ms ease-out;
 }
 
+/* Thin, theme-aware scrollbar for horizontally-scrolling mono content (share link box). */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--violet) transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  height: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--violet) 50%, transparent);
+  border-radius: 999px;
+}
+
 @keyframes pulse-dot {
   0%,
   100% {
@@ -150,4 +169,19 @@ body {
 
 .animate-pulse-dot {
   animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes blink-caret {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-blink-caret {
+  animation: blink-caret 1s step-end infinite;
 }
