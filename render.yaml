@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: snapsend-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: PORT
+        value: "10000"
+      - key: ASPNETCORE_URLS
+        value: http://+:10000
+      - key: Redis__ConnectionString
+        sync: false
+      - key: Cors__AllowedOrigins__0
+        sync: false
+      - key: RateLimiting__CreateSecretPermitLimit
+        value: "10"
+      - key: RateLimiting__CreateSecretWindowSeconds
+        value: "60"

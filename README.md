@@ -24,8 +24,9 @@ This is a portfolio project demonstrating a security-conscious design, a clean N
 - **Storage:** Redis only — no relational database
 - **Frontend:** Next.js (App Router), TypeScript, Tailwind CSS
 - **Encryption:** Web Crypto API (AES-256-GCM), entirely client-side
-- **Hosting:** Azure Container Apps, Azure Cache for Redis
-- **CI/CD:** GitHub Actions → Azure Container Registry → Azure Container Apps
+- **Hosting:** Frontend on Netlify, backend on Render (Docker)
+- **Redis:** Upstash Redis (serverless, free tier)
+- **CI/CD:** none needed — Render and Netlify both auto-deploy directly from GitHub on push to `main`
 
 ## Project structure
 
@@ -82,6 +83,17 @@ The app is then available at `http://localhost:3000`. `NEXT_PUBLIC_API_BASE_URL`
 ## Known limitations
 
 - **Link-preview bots can still burn a secret.** The view screen never fetches/decrypts on page load — it requires an explicit "Click to reveal" — which stops accidental burns from simple reloads. It does *not* stop a messaging app's link-preview crawler from following the link and consuming the one-time view if that crawler executes JavaScript and clicks through, or otherwise triggers navigation-driven fetches. Fully defeating preview bots (e.g. requiring a POST-only reveal action, or a captcha) is intentionally out of scope for this portfolio project.
+
+## Deployment
+
+The live app runs entirely on free tiers — no paid resource exists anywhere:
+
+- **Frontend:** [Netlify](https://netlify.com) free tier, auto-deploys from GitHub on push to `main`.
+- **Backend:** [Render](https://render.com) free web service, built from the repo's Dockerfile via [`render.yaml`](render.yaml), auto-deploys from GitHub on push to `main`. Spins down after 15 minutes idle (~30-60s cold start on the next request) — a known free-tier trade-off, not a bug.
+- **Redis:** [Upstash Redis](https://upstash.com) free tier — **10,000 commands/day**, permanently free (not a trial).
+
+No CI pipeline is needed — Render and Netlify both watch the GitHub repo directly. Full
+click-through setup steps live in [`docs/deployment.md`](docs/deployment.md).
 
 ## Documentation
 
