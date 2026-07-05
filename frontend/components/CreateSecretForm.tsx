@@ -15,6 +15,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { Spinner } from "@/components/Spinner";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Chip } from "@/components/ui/Chip";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Stepper } from "@/components/ui/Stepper";
@@ -66,6 +67,7 @@ export function CreateSecretForm() {
   const [result, setResult] = useState<CreateResult | null>(null);
   const [deleteState, setDeleteState] = useState<DeleteState>("idle");
   const [isSecretFocused, setIsSecretFocused] = useState(false);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -108,11 +110,7 @@ export function CreateSecretForm() {
   async function handleDelete() {
     if (!result) return;
 
-    const confirmed = window.confirm(
-      "Delete this secret now? Anyone with the share link will no longer be able to view it.",
-    );
-    if (!confirmed) return;
-
+    setIsDeleteConfirmOpen(false);
     setDeleteState("deleting");
     try {
       await deleteSecret(result.id, result.deleteToken);
@@ -185,15 +183,16 @@ export function CreateSecretForm() {
                 {deleteState === "deleted" ? (
                   <p className="text-sm text-green">✓ Secret deleted</p>
                 ) : (
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-xs text-text-2">
                       Changed your mind? You can revoke it before it&apos;s opened.
                     </p>
-                    <button
+                    <Button
                       type="button"
-                      onClick={handleDelete}
+                      variant="danger"
+                      onClick={() => setIsDeleteConfirmOpen(true)}
                       disabled={deleteState === "deleting"}
-                      className="flex items-center gap-1.5 text-xs font-medium text-ember-2 transition-colors hover:text-ember-2/80 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="w-full text-xs sm:w-auto"
                     >
                       {deleteState === "deleting" ? (
                         <Spinner />
@@ -201,7 +200,7 @@ export function CreateSecretForm() {
                         <TrashIcon className="h-3.5 w-3.5" />
                       )}
                       {deleteState === "deleting" ? "Deleting…" : "Delete now"}
-                    </button>
+                    </Button>
                   </div>
                 )}
                 {deleteState === "error" && (
@@ -231,6 +230,15 @@ export function CreateSecretForm() {
             </div>
           </div>
         </Card>
+
+        <ConfirmDialog
+          open={isDeleteConfirmOpen}
+          title="Delete this secret now?"
+          description="Anyone with the share link will no longer be able to view it."
+          confirmLabel="Delete now"
+          onConfirm={handleDelete}
+          onCancel={() => setIsDeleteConfirmOpen(false)}
+        />
       </div>
     );
   }
