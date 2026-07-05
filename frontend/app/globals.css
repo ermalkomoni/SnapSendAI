@@ -1,6 +1,12 @@
 @import "tailwindcss";
 
 :root {
+  /* Tells the browser which palette native UI (form controls, scrollbars)
+   * should follow, so it matches our own `.dark` class instead of the OS
+   * setting — otherwise Safari can render inputs with dark chrome even
+   * while the page itself is showing the light theme, or vice versa. */
+  color-scheme: light;
+
   /* Light theme values are a placeholder derived from the pre-redesign
    * palette — a dedicated light mockup lands in a follow-up pass. Keeping
    * every token name identical to `.dark` is what lets the toggle keep
@@ -33,6 +39,8 @@
  * default when the visitor hasn't chosen explicitly yet).
  */
 .dark {
+  color-scheme: dark;
+
   --bg: #07070d;
   --surface: #0c0c15;
   --card: #0f0f1a;
