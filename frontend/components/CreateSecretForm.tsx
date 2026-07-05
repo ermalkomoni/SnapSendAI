@@ -183,16 +183,15 @@ export function CreateSecretForm() {
                 {deleteState === "deleted" ? (
                   <p className="text-sm text-green">✓ Secret deleted</p>
                 ) : (
-                  <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs text-text-2">
                       Changed your mind? You can revoke it before it&apos;s opened.
                     </p>
-                    <Button
+                    <button
                       type="button"
-                      variant="danger"
                       onClick={() => setIsDeleteConfirmOpen(true)}
                       disabled={deleteState === "deleting"}
-                      className="w-full text-xs sm:w-auto"
+                      className="flex items-center gap-1.5 text-xs font-medium text-ember-2 transition-colors hover:text-ember-2/80 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {deleteState === "deleting" ? (
                         <Spinner />
@@ -200,7 +199,7 @@ export function CreateSecretForm() {
                         <TrashIcon className="h-3.5 w-3.5" />
                       )}
                       {deleteState === "deleting" ? "Deleting…" : "Delete now"}
-                    </Button>
+                    </button>
                   </div>
                 )}
                 {deleteState === "error" && (
