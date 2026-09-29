@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none" role="img" aria-label="SnapSend">
+  <g transform="scale(1.3333)" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke="#22D3EE" stroke-opacity=".92" stroke-dasharray="4.4 2.8"/>
+    <rect x="1.4" y="18.4" width="2.1" height="2.1" transform="rotate(45 2.45 19.45)" fill="#22D3EE" fill-opacity=".34" stroke="none"/>
+    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke="#F8FAFC"/>
+  </g>
+</svg>

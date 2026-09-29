@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { BoltIcon } from "@/components/icons";
+import Image from "next/image";
 
 /**
  * Shared shell rendered once in the root layout so every route (create,
@@ -10,11 +10,9 @@ import { BoltIcon } from "@/components/icons";
 export function SiteHeader() {
   return (
     <header className="relative z-10 flex items-center justify-between px-6 py-5 sm:px-10">
-      <Link href="/" className="flex items-center gap-2.5">
-        <span className="flex h-8 w-8 items-center justify-center rounded-icon bg-gradient-to-br from-violet to-cyan shadow-btn">
-          <BoltIcon className="h-4 w-4 text-white" />
-        </span>
-        <span className="font-display text-lg font-semibold tracking-tight text-text">SnapSend</span>
+      <Link href="/" aria-label="SnapSend home" className="flex items-center">
+        <Image src="/logo-lockup-light.png" alt="SnapSend" width="580" height="150" className="h-9 w-auto dark:hidden" />
+        <Image src="/logo-lockup-dark.png" alt="SnapSend" width="580" height="150" className="hidden h-9 w-auto dark:block" />
       </Link>
 
       <nav className="flex items-center gap-5 sm:gap-6">
