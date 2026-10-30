@@ -13,4 +13,8 @@ public class SecretEntry
     public int ViewsRemaining { get; set; }
     public required string DeleteToken { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
+
+    // "text" or "file". Not secret — the file name, type and bytes all live inside the
+    // ciphertext; this only tells the viewer which envelope format to expect.
+    public string Kind { get; set; } = SecretKinds.Text;
 }

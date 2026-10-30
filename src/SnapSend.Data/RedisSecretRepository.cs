@@ -26,7 +26,8 @@ public class RedisSecretRepository : IRedisSecretRepository
             new(nameof(SecretEntry.MaxViews), entry.MaxViews),
             new(nameof(SecretEntry.ViewsRemaining), entry.ViewsRemaining),
             new(nameof(SecretEntry.DeleteToken), entry.DeleteToken),
-            new(nameof(SecretEntry.CreatedAt), entry.CreatedAt.ToString("O"))
+            new(nameof(SecretEntry.CreatedAt), entry.CreatedAt.ToString("O")),
+            new(nameof(SecretEntry.Kind), entry.Kind)
         };
 
         var transaction = Database.CreateTransaction();
@@ -51,6 +52,11 @@ public class RedisSecretRepository : IRedisSecretRepository
         local viewsRemaining = tonumber(redis.call('HGET', KEYS[1], 'ViewsRemaining'))
         local ciphertext = redis.call('HGET', KEYS[1], 'Ciphertext')
         local iv = redis.call('HGET', KEYS[1], 'Iv')
+        -- Entries written before file secrets existed have no Kind field; they are all text.
+        local kind = redis.call('HGET', KEYS[1], 'Kind')
+        if not kind then
+            kind = 'text'
+        end
 
         viewsRemaining = viewsRemaining - 1
 
@@ -60,7 +66,7 @@ public class RedisSecretRepository : IRedisSecretRepository
             redis.call('HSET', KEYS[1], 'ViewsRemaining', viewsRemaining)
         end
 
-        return {ciphertext, iv, viewsRemaining}
+        return {ciphertext, iv, viewsRemaining, kind}
         """;
 
     public async Task<SecretView?> TryGetAndDecrementAsync(string id)
@@ -79,7 +85,8 @@ public class RedisSecretRepository : IRedisSecretRepository
         return new SecretView(
             Ciphertext: values[0]!,
             Iv: values[1]!,
-            ViewsRemaining: (int)values[2]);
+            ViewsRemaining: (int)values[2],
+            Kind: values[3]!);
     }
 
     public async Task<SecretDeleteResult> DeleteAsync(string id, string deleteToken)

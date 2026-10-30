@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, getSecret } from "@/lib/api";
-import { decrypt, importKeyFromBase64, parseShareLink } from "@/lib/crypto";
+import { decrypt, decryptBytes, importKeyFromBase64, parseShareLink } from "@/lib/crypto";
+import { PREVIEWABLE_IMAGE_MIMES, formatBytes, unpackFile } from "@/lib/fileEnvelope";
 import { useHasMounted } from "@/lib/useHasMounted";
 import { Spinner } from "@/components/Spinner";
 import { CopyButton } from "@/components/CopyButton";
@@ -13,15 +14,26 @@ import { Chip } from "@/components/ui/Chip";
 import { AmbientGlow } from "@/components/AmbientGlow";
 import { BurnNotice } from "@/components/BurnNotice";
 import { GoneState } from "@/components/GoneState";
-import { CheckIcon, LockIcon } from "@/components/icons";
+import { CheckIcon, DownloadIcon, FileIcon, LockIcon } from "@/components/icons";
+
+type RevealedContent =
+  | { kind: "text"; plaintext: string }
+  | {
+      kind: "file";
+      name: string;
+      size: number;
+      /** blob: URL — typed as the image MIME when previewable, octet-stream otherwise. */
+      url: string;
+      previewable: boolean;
+    };
 
 type ViewState =
   | { phase: "checking-link" }
   | { phase: "missing-key" }
   | { phase: "gate"; key: string }
   | { phase: "loading" }
-  | { phase: "revealed"; plaintext: string; viewsRemaining: number }
-  | { phase: "burning"; plaintext: string }
+  | { phase: "revealed"; content: RevealedContent; viewsRemaining: number }
+  | { phase: "burning"; content: RevealedContent }
   | { phase: "burned" }
   | { phase: "not-available" }
   | { phase: "decrypt-failed" }
@@ -70,6 +82,18 @@ export function ViewSecret({ id }: { id: string }) {
   // phase is derived below straight from whether we've hydrated yet and
   // whether the fragment key is present, with no effect required.
   const [interactionState, setState] = useState<ViewState | null>(null);
+  // The decrypted file's blob: URL, revoked on burn and on unmount so the
+  // plaintext bytes don't outlive the page.
+  const objectUrlRef = useRef<string | null>(null);
+
+  useEffect(() => () => revokeObjectUrl(), []);
+
+  function revokeObjectUrl() {
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = null;
+    }
+  }
 
   const state: ViewState =
     interactionState ??
@@ -88,6 +112,35 @@ export function ViewSecret({ id }: { id: string }) {
     try {
       const response = await getSecret(id);
       const cryptoKey = await importKeyFromBase64(key);
+
+      if (response.kind === "file") {
+        const result = await decryptBytes(response.ciphertext, response.iv, cryptoKey);
+        const file = result.ok ? unpackFile(result.bytes) : null;
+        if (!file) {
+          rememberOutcome(id, "decrypt-failed");
+          setState({ phase: "decrypt-failed" });
+          return;
+        }
+
+        // Only plain raster images keep their real type (so <img> can render them);
+        // everything else, SVG and HTML included, is served as an opaque download.
+        const previewable = PREVIEWABLE_IMAGE_MIMES.has(file.mime);
+        revokeObjectUrl();
+        const url = URL.createObjectURL(
+          new Blob([file.data as Uint8Array<ArrayBuffer>], {
+            type: previewable ? file.mime : "application/octet-stream",
+          }),
+        );
+        objectUrlRef.current = url;
+
+        setState({
+          phase: "revealed",
+          content: { kind: "file", name: file.name, size: file.size, url, previewable },
+          viewsRemaining: response.viewsRemaining,
+        });
+        return;
+      }
+
       const result = await decrypt(response.ciphertext, response.iv, cryptoKey);
 
       if (!result.ok) {
@@ -98,7 +151,7 @@ export function ViewSecret({ id }: { id: string }) {
 
       setState({
         phase: "revealed",
-        plaintext: result.plaintext,
+        content: { kind: "text", plaintext: result.plaintext },
         viewsRemaining: response.viewsRemaining,
       });
 
@@ -126,8 +179,9 @@ export function ViewSecret({ id }: { id: string }) {
 
   function handleDestroy() {
     if (state.phase !== "revealed") return;
-    setState({ phase: "burning", plaintext: state.plaintext });
+    setState({ phase: "burning", content: state.content });
     setTimeout(() => {
+      revokeObjectUrl();
       rememberOutcome(id, "burned");
       setState({ phase: "burned" });
     }, BURN_ANIMATION_MS);
@@ -245,7 +299,7 @@ export function ViewSecret({ id }: { id: string }) {
                 <>
                   <div className="flex items-center justify-between">
                     <p className="font-mono text-xs uppercase tracking-[0.15em] text-text-2">
-                      Decrypted secret
+                      {state.content.kind === "file" ? "Decrypted file" : "Decrypted secret"}
                     </p>
                     {state.phase === "revealed" && (
                       <Chip tone={state.viewsRemaining === 0 ? "ember" : "cyan"}>
@@ -255,23 +309,59 @@ export function ViewSecret({ id }: { id: string }) {
                     )}
                   </div>
 
-                  <div className="relative mt-3">
-                    <pre
-                      className={`max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-btn border border-border-soft bg-inset p-4 pr-12 font-mono text-sm text-text ${
-                        state.phase === "burning" ? "animate-dissolve" : ""
-                      }`}
+                  {state.content.kind === "text" ? (
+                    <div className="relative mt-3">
+                      <pre
+                        className={`max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-btn border border-border-soft bg-inset p-4 pr-12 font-mono text-sm text-text ${
+                          state.phase === "burning" ? "animate-dissolve" : ""
+                        }`}
+                      >
+                        {state.content.plaintext}
+                      </pre>
+                      {state.phase === "revealed" && (
+                        <CopyButton
+                          value={state.content.plaintext}
+                          label="Copy secret"
+                          iconOnly
+                          className="absolute right-2 top-2"
+                        />
+                      )}
+                    </div>
+                  ) : (
+                    <div
+                      className={`mt-3 space-y-3 ${state.phase === "burning" ? "animate-dissolve" : ""}`}
                     >
-                      {state.plaintext}
-                    </pre>
-                    {state.phase === "revealed" && (
-                      <CopyButton
-                        value={state.plaintext}
-                        label="Copy secret"
-                        iconOnly
-                        className="absolute right-2 top-2"
-                      />
-                    )}
-                  </div>
+                      {state.content.previewable && (
+                        // eslint-disable-next-line @next/next/no-img-element -- blob: URL, not optimizable
+                        <img
+                          src={state.content.url}
+                          alt={state.content.name}
+                          className="max-h-96 w-full rounded-btn border border-border-soft bg-inset object-contain"
+                        />
+                      )}
+                      <div className="flex items-center gap-3 rounded-btn border border-border-soft bg-inset px-3 py-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-violet/15 text-violet">
+                          <FileIcon className="h-4.5 w-4.5" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-mono text-sm text-text">
+                            {state.content.name}
+                          </p>
+                          <p className="text-xs text-text-3">{formatBytes(state.content.size)}</p>
+                        </div>
+                      </div>
+                      {state.phase === "revealed" && (
+                        <a
+                          href={state.content.url}
+                          download={state.content.name}
+                          className={buttonClasses("primary", "w-full")}
+                        >
+                          <DownloadIcon className="h-4 w-4" />
+                          Download file
+                        </a>
+                      )}
+                    </div>
+                  )}
 
                   {state.phase === "revealed" && state.viewsRemaining === 0 && (
                     <div className="mt-4 space-y-3">

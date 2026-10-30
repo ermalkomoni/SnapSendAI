@@ -219,6 +219,11 @@ const FAQS = [
       "The view counter is decremented and the entry deleted in a single atomic Lua script. Exactly the permitted number of views succeed, a race can't produce an extra copy.",
   },
   {
+    question: "Can I send files and images?",
+    answer:
+      "Yes, one file up to 5 MB per secret. The file name, type and contents are packed together and encrypted in your browser, so the server only ever stores ciphertext. Images preview inline after decryption; everything else is a one-click download.",
+  },
+  {
     question: "Is the QR code as sensitive as the link?",
     answer:
       "Yes, the QR encodes the full URL, key fragment included. Treat a screenshot of it exactly like the secret itself.",

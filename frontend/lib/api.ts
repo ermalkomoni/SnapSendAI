@@ -23,7 +23,17 @@ export const MAX_VIEWS_RANGE = { min: 1, max: 10 } as const;
 /** Mirrors CreateSecretRequest.MaxCiphertextLength (base64 chars) in the backend. */
 export const MAX_CIPHERTEXT_LENGTH = 140_000;
 
+/**
+ * Mirrors CreateSecretRequest.MaxFileCiphertextLength (base64 chars) in the backend:
+ * a 5 MB file plus its encrypted envelope header and GCM tag, base64-encoded.
+ */
+export const MAX_FILE_CIPHERTEXT_LENGTH = 7_000_000;
+
+/** Non-secret payload type. File names/MIME types live inside the ciphertext. */
+export type SecretKind = "text" | "file";
+
 export interface CreateSecretRequest {
+  kind: SecretKind;
   ciphertext: string;
   iv: string;
   expiryMinutes: number;
@@ -36,6 +46,8 @@ export interface CreateSecretResponse {
 }
 
 export interface GetSecretResponse {
+  /** Missing on secrets created before file support — treat as "text". */
+  kind?: SecretKind;
   ciphertext: string;
   iv: string;
   viewsRemaining: number;

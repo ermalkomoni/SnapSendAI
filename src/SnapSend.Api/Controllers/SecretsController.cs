@@ -20,16 +20,17 @@ public class SecretsController : ControllerBase
 
     [HttpPost]
     [EnableRateLimiting(RateLimitPolicies.CreateSecretPerIp)]
-    // Slightly above CreateSecretRequest's field-level caps (ciphertext + iv) to leave
-    // headroom for JSON structure/whitespace, while still rejecting abusive payloads early.
-    [RequestSizeLimit(200_000)]
+    // Slightly above CreateSecretRequest's largest field-level cap (file ciphertext + iv) to
+    // leave headroom for JSON structure/whitespace, while still rejecting abusive payloads
+    // early. Overrides the global Kestrel limit for this endpoint only.
+    [RequestSizeLimit(7_500_000)]
     [ProducesResponseType(typeof(CreateSecretResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<CreateSecretResponse>> Create([FromBody] CreateSecretRequest request)
     {
         var created = await _secretService.CreateSecretAsync(
-            request.Ciphertext, request.Iv, request.ExpiryMinutes, request.MaxViews);
+            request.Ciphertext, request.Iv, request.ExpiryMinutes, request.MaxViews, request.Kind);
 
         var response = new CreateSecretResponse(created.Id, created.DeleteToken);
         return CreatedAtAction(nameof(Get), new { id = created.Id }, response);
@@ -48,7 +49,7 @@ public class SecretsController : ControllerBase
             return NotFound();
         }
 
-        return Ok(new GetSecretResponse(view.Ciphertext, view.Iv, view.ViewsRemaining));
+        return Ok(new GetSecretResponse(view.Ciphertext, view.Iv, view.ViewsRemaining, view.Kind));
     }
 
     [HttpDelete("{id}")]

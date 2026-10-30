@@ -14,17 +14,27 @@ const AES_KEY_LENGTH_BITS = 256;
 const IV_LENGTH_BYTES = 12; // 96-bit IV, the recommended size for AES-GCM
 const SHARE_ROUTE_PREFIX = "/s";
 
+// String.fromCharCode.apply is capped by the engine's max argument count, so
+// large buffers (file secrets, up to ~5 MB) are converted in slices.
+const BASE64_CHUNK_BYTES = 0x8000;
+
 export type DecryptResult =
   | { ok: true; plaintext: string }
   | { ok: false; error: "decryption-failed" };
 
-function bufferToBase64(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
+export type DecryptBytesResult =
+  | { ok: true; bytes: Uint8Array }
+  | { ok: false; error: "decryption-failed" };
+
+function bufferToBase64(buffer: ArrayBuffer | Uint8Array): string {
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  const chunks: string[] = [];
+  for (let i = 0; i < bytes.length; i += BASE64_CHUNK_BYTES) {
+    chunks.push(
+      String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + BASE64_CHUNK_BYTES))),
+    );
   }
-  return btoa(binary);
+  return btoa(chunks.join(""));
 }
 
 function base64ToBuffer(base64: string): ArrayBuffer {
@@ -54,31 +64,42 @@ export function generateKey(): Promise<CryptoKey> {
   ]);
 }
 
-/** Encrypts `plaintext` with a fresh random IV. Both outputs are base64 (transport encoding for the JSON API body, not the URL-safe encoding used for the key). */
-export async function encrypt(
-  plaintext: string,
+/** Encrypts raw `bytes` with a fresh random IV. Both outputs are base64 (transport encoding for the JSON API body, not the URL-safe encoding used for the key). */
+export async function encryptBytes(
+  bytes: Uint8Array,
   key: CryptoKey,
 ): Promise<{ ciphertext: string; iv: string }> {
   const iv = crypto.getRandomValues(new Uint8Array(IV_LENGTH_BYTES));
-  const encoded = new TextEncoder().encode(plaintext);
-  const ciphertextBuffer = await crypto.subtle.encrypt({ name: AES_ALGORITHM, iv }, key, encoded);
+  const ciphertextBuffer = await crypto.subtle.encrypt(
+    { name: AES_ALGORITHM, iv },
+    key,
+    bytes as Uint8Array<ArrayBuffer>,
+  );
 
   return {
     ciphertext: bufferToBase64(ciphertextBuffer),
-    iv: bufferToBase64(iv.buffer),
+    iv: bufferToBase64(iv),
   };
 }
 
+/** Encrypts `plaintext` (UTF-8) with a fresh random IV. See {@link encryptBytes}. */
+export function encrypt(
+  plaintext: string,
+  key: CryptoKey,
+): Promise<{ ciphertext: string; iv: string }> {
+  return encryptBytes(new TextEncoder().encode(plaintext), key);
+}
+
 /**
- * Decrypts `ciphertext`/`iv` with `key`. Never throws — a wrong key,
- * tampered ciphertext, or malformed input all resolve to a typed failure
+ * Decrypts `ciphertext`/`iv` with `key` into raw bytes. Never throws — a wrong
+ * key, tampered ciphertext, or malformed input all resolve to a typed failure
  * result so callers can render a clean "couldn't decrypt" state.
  */
-export async function decrypt(
+export async function decryptBytes(
   ciphertext: string,
   iv: string,
   key: CryptoKey,
-): Promise<DecryptResult> {
+): Promise<DecryptBytesResult> {
   try {
     const ciphertextBuffer = base64ToBuffer(ciphertext);
     const ivBuffer = base64ToBuffer(iv);
@@ -88,10 +109,22 @@ export async function decrypt(
       ciphertextBuffer,
     );
 
-    return { ok: true, plaintext: new TextDecoder().decode(plaintextBuffer) };
+    return { ok: true, bytes: new Uint8Array(plaintextBuffer) };
   } catch {
     return { ok: false, error: "decryption-failed" };
   }
+}
+
+/** Decrypts a text secret produced by {@link encrypt}. Never throws. */
+export async function decrypt(
+  ciphertext: string,
+  iv: string,
+  key: CryptoKey,
+): Promise<DecryptResult> {
+  const result = await decryptBytes(ciphertext, iv, key);
+  return result.ok
+    ? { ok: true, plaintext: new TextDecoder().decode(result.bytes) }
+    : result;
 }
 
 /** Exports `key` as a URL-safe (base64url, unpadded) string for the `#key=` fragment. */

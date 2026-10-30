@@ -118,6 +118,63 @@ public class RedisSecretRepositoryTests : IAsyncLifetime
         Assert.Equal(SecretDeleteResult.NotFound, result);
     }
 
+    [Theory]
+    [InlineData(SecretKinds.Text)]
+    [InlineData(SecretKinds.File)]
+    public async Task TryGetAndDecrementAsync_ReturnsStoredKind(string kind)
+    {
+        var entry = NewEntry();
+        entry.Kind = kind;
+        await _repository.CreateAsync(entry, TimeSpan.FromMinutes(5));
+
+        var result = await _repository.TryGetAndDecrementAsync(entry.Id);
+
+        Assert.NotNull(result);
+        Assert.Equal(kind, result!.Kind);
+    }
+
+    // Secrets created before file support existed have no Kind field in their hash.
+    [Fact]
+    public async Task TryGetAndDecrementAsync_ReturnsTextKind_ForLegacyEntryWithoutKind()
+    {
+        var id = Guid.NewGuid().ToString("N");
+        var key = $"secret:{id}";
+        var database = _connectionMultiplexer.GetDatabase();
+        await database.HashSetAsync(key,
+        [
+            new(nameof(SecretEntry.Ciphertext), "cGxhY2Vob2xkZXItY2lwaGVydGV4dA=="),
+            new(nameof(SecretEntry.Iv), "cGxhY2Vob2xkZXItaXY="),
+            new(nameof(SecretEntry.MaxViews), 1),
+            new(nameof(SecretEntry.ViewsRemaining), 1),
+            new(nameof(SecretEntry.DeleteToken), Guid.NewGuid().ToString("N")),
+            new(nameof(SecretEntry.CreatedAt), DateTimeOffset.UtcNow.ToString("O"))
+        ]);
+        await database.KeyExpireAsync(key, TimeSpan.FromMinutes(5));
+
+        var result = await _repository.TryGetAndDecrementAsync(id);
+
+        Assert.NotNull(result);
+        Assert.Equal(SecretKinds.Text, result!.Kind);
+    }
+
+    [Fact]
+    public async Task TryGetAndDecrementAsync_HandlesMaxSizeFileCiphertext()
+    {
+        var entry = NewEntry(maxViews: 1);
+        entry.Kind = SecretKinds.File;
+        entry.Ciphertext = new string('A', 7_000_000);
+        await _repository.CreateAsync(entry, TimeSpan.FromMinutes(5));
+
+        var firstRead = await _repository.TryGetAndDecrementAsync(entry.Id);
+        var secondRead = await _repository.TryGetAndDecrementAsync(entry.Id);
+
+        Assert.NotNull(firstRead);
+        Assert.Equal(entry.Ciphertext.Length, firstRead!.Ciphertext.Length);
+        Assert.Equal(entry.Ciphertext, firstRead.Ciphertext);
+        Assert.Equal(SecretKinds.File, firstRead.Kind);
+        Assert.Null(secondRead);
+    }
+
     // Guards against the exact race the naive Phase B2 implementation was vulnerable to:
     // many concurrent readers hitting a "burn after 1 view" secret must yield exactly one
     // winner. Repeated across several rounds so a single lucky interleaving can't mask a

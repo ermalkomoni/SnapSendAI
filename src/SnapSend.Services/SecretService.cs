@@ -13,7 +13,7 @@ public class SecretService : ISecretService
         _repository = repository;
     }
 
-    public async Task<SecretCreated> CreateSecretAsync(string ciphertext, string iv, int expiryMinutes, int maxViews)
+    public async Task<SecretCreated> CreateSecretAsync(string ciphertext, string iv, int expiryMinutes, int maxViews, string kind)
     {
         var entry = new SecretEntry
         {
@@ -23,7 +23,8 @@ public class SecretService : ISecretService
             MaxViews = maxViews,
             ViewsRemaining = maxViews,
             DeleteToken = GenerateUrlSafeToken(),
-            CreatedAt = DateTimeOffset.UtcNow
+            CreatedAt = DateTimeOffset.UtcNow,
+            Kind = kind
         };
 
         await _repository.CreateAsync(entry, TimeSpan.FromMinutes(expiryMinutes));
