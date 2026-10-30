@@ -2,28 +2,9 @@
 
 import { useState } from "react";
 import { useHasMounted } from "@/lib/useHasMounted";
+import { MoonIcon, SunIcon } from "@/components/icons";
 
 export const THEME_STORAGE_KEY = "snapsend:theme";
-
-function SunIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-      <circle cx="12" cy="12" r="4" />
-      <path
-        strokeLinecap="round"
-        d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
-      />
-    </svg>
-  );
-}
-
-function MoonIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
-      <path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 1020.354 15.354z" />
-    </svg>
-  );
-}
 
 /**
  * Toggles a `.dark` class on `<html>`, persisted to localStorage. A tiny
@@ -60,7 +41,11 @@ export function ThemeToggle() {
       title={hasMounted ? (isDark ? "Switch to light mode" : "Switch to dark mode") : undefined}
       className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-2 transition-colors hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-violet"
     >
-      {!hasMounted ? null : isDark ? <SunIcon /> : <MoonIcon />}
+      {!hasMounted ? null : isDark ? (
+        <SunIcon className="h-[18px] w-[18px]" />
+      ) : (
+        <MoonIcon className="h-[18px] w-[18px]" />
+      )}
     </button>
   );
 }

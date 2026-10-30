@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CheckIcon, CopyIcon } from "@/components/icons";
 
 interface CopyButtonProps {
   value: string;
@@ -11,23 +12,6 @@ interface CopyButtonProps {
 }
 
 type CopyState = "idle" | "copied" | "failed";
-
-function CheckIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="h-4 w-4">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-    </svg>
-  );
-}
-
-function ClipboardIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
-      <rect x="8" y="4" width="8" height="4" rx="1" />
-      <path d="M8 6H6a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1V7a1 1 0 00-1-1h-2" />
-    </svg>
-  );
-}
 
 export function CopyButton({ value, label = "Copy", className = "", iconOnly = false }: CopyButtonProps) {
   const [state, setState] = useState<CopyState>("idle");
@@ -66,7 +50,7 @@ export function CopyButton({ value, label = "Copy", className = "", iconOnly = f
         title={labelByState[state]}
         className={`flex h-8 w-8 items-center justify-center rounded-btn border bg-surface transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${colorClassByState[state]} ${className}`}
       >
-        {state === "copied" ? <CheckIcon /> : <ClipboardIcon />}
+        {state === "copied" ? <CheckIcon /> : <CopyIcon />}
       </button>
     );
   }
@@ -77,7 +61,7 @@ export function CopyButton({ value, label = "Copy", className = "", iconOnly = f
       onClick={handleClick}
       className={`flex items-center justify-center gap-1.5 rounded-btn border bg-inset px-3 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${colorClassByState[state]} ${className}`}
     >
-      {state === "copied" && <CheckIcon />}
+      {state === "copied" ? <CheckIcon /> : <CopyIcon />}
       {labelByState[state]}
     </button>
   );

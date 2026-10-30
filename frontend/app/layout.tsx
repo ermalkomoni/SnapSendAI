@@ -4,6 +4,7 @@ import Script from "next/script";
 import { THEME_STORAGE_KEY } from "@/components/ThemeToggle";
 import { SiteHeader } from "@/components/SiteHeader";
 import { BackgroundGrid } from "@/components/BackgroundGrid";
+import { SiteFooter } from "@/components/SiteFooter";
 import "./globals.css";
 
 // Runs before first paint (blocking, in <head>) so the correct theme applies
@@ -40,6 +41,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? process.env.URL ?? "http://localhost:3000"),
   title: "SnapSend",
   description: "Share a secret once. Encrypted in your browser, never readable by the server.",
+  applicationName: "SnapSend",
+  creator: "Vortex Labs",
+  publisher: "Vortex Labs",
+  authors: [{ name: "Vortex Labs", url: "https://vortex-labs.tech/" }],
   manifest: "/site.webmanifest",
   icons: {
     icon: [
@@ -82,6 +87,7 @@ export default function RootLayout({
         <BackgroundGrid />
         <SiteHeader />
         {children}
+        <SiteFooter />
       </body>
     </html>
   );

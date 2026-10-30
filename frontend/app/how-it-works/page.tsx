@@ -13,8 +13,6 @@ import {
   XIcon,
 } from "@/components/icons";
 
-const GITHUB_URL = "https://github.com/ermalkomoni/SnapSendAI";
-
 function SectionKicker({ children }: { children: string }) {
   return (
     <span className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.15em] text-text-2">
@@ -466,19 +464,9 @@ export default function HowItWorksPage() {
           </span>
         </h2>
         <p className="text-sm text-text-2 sm:text-base">No account. No install. Nothing left behind.</p>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Link href="/" className={buttonClasses("primary")}>
-            Create a secret link <span aria-hidden="true">→</span>
-          </Link>
-          <a
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonClasses("outline")}
-          >
-            View source on GitHub
-          </a>
-        </div>
+        <Link href="/" className={buttonClasses("primary")}>
+          Create a secret link <span aria-hidden="true">→</span>
+        </Link>
         <p className="font-mono text-xs uppercase tracking-[0.15em] text-text-3">
           Zero-knowledge · Burn-on-read · No accounts
         </p>

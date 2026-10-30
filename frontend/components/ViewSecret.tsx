@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, getSecret } from "@/lib/api";
 import { decrypt, decryptBytes, importKeyFromBase64, parseShareLink } from "@/lib/crypto";
-import { PREVIEWABLE_IMAGE_MIMES, formatBytes, unpackFile } from "@/lib/fileEnvelope";
+import { PREVIEWABLE_IMAGE_MIMES, unpackFile } from "@/lib/fileEnvelope";
 import { useHasMounted } from "@/lib/useHasMounted";
 import { Spinner } from "@/components/Spinner";
 import { CopyButton } from "@/components/CopyButton";
@@ -14,7 +14,8 @@ import { Chip } from "@/components/ui/Chip";
 import { AmbientGlow } from "@/components/AmbientGlow";
 import { BurnNotice } from "@/components/BurnNotice";
 import { GoneState } from "@/components/GoneState";
-import { CheckIcon, DownloadIcon, FileIcon, LockIcon } from "@/components/icons";
+import { FileCard } from "@/components/FileCard";
+import { CheckIcon, DownloadIcon, LockIcon } from "@/components/icons";
 
 type RevealedContent =
   | { kind: "text"; plaintext: string }
@@ -22,6 +23,7 @@ type RevealedContent =
       kind: "file";
       name: string;
       size: number;
+      mime: string;
       /** blob: URL — typed as the image MIME when previewable, octet-stream otherwise. */
       url: string;
       previewable: boolean;
@@ -135,7 +137,14 @@ export function ViewSecret({ id }: { id: string }) {
 
         setState({
           phase: "revealed",
-          content: { kind: "file", name: file.name, size: file.size, url, previewable },
+          content: {
+            kind: "file",
+            name: file.name,
+            size: file.size,
+            mime: file.mime,
+            url,
+            previewable,
+          },
           viewsRemaining: response.viewsRemaining,
         });
         return;
@@ -336,20 +345,14 @@ export function ViewSecret({ id }: { id: string }) {
                         <img
                           src={state.content.url}
                           alt={state.content.name}
-                          className="max-h-96 w-full rounded-btn border border-border-soft bg-inset object-contain"
+                          className="max-h-96 w-full rounded-[12px] border border-border-soft bg-inset bg-[repeating-conic-gradient(var(--color-border-soft)_0%_25%,transparent_0%_50%)] bg-[length:16px_16px] object-contain"
                         />
                       )}
-                      <div className="flex items-center gap-3 rounded-btn border border-border-soft bg-inset px-3 py-3">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-violet/15 text-violet">
-                          <FileIcon className="h-4.5 w-4.5" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-mono text-sm text-text">
-                            {state.content.name}
-                          </p>
-                          <p className="text-xs text-text-3">{formatBytes(state.content.size)}</p>
-                        </div>
-                      </div>
+                      <FileCard
+                        name={state.content.name}
+                        size={state.content.size}
+                        mime={state.content.mime}
+                      />
                       {state.phase === "revealed" && (
                         <a
                           href={state.content.url}
