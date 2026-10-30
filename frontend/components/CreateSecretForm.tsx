@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import {
   ApiError,
@@ -21,6 +21,7 @@ import {
 } from "@/lib/crypto";
 import { MAX_FILE_BYTES, formatBytes, packFile } from "@/lib/fileEnvelope";
 import { FileDropzone } from "@/components/FileDropzone";
+import { HOME_RESET_EVENT } from "@/components/HomeLink";
 import { CopyButton } from "@/components/CopyButton";
 import { Spinner } from "@/components/Spinner";
 import { Card } from "@/components/ui/Card";
@@ -160,6 +161,12 @@ export function CreateSecretForm() {
       setDeleteState("error");
     }
   }
+
+  // The header logo asks for a fresh form when clicked while already on "/".
+  useEffect(() => {
+    window.addEventListener(HOME_RESET_EVENT, handleReset);
+    return () => window.removeEventListener(HOME_RESET_EVENT, handleReset);
+  });
 
   function handleKindChange(next: SecretKind) {
     setKind(next);
@@ -363,7 +370,7 @@ export function CreateSecretForm() {
                 rows={5}
                 maxLength={SECRET_CHAR_LIMIT}
                 disabled={isSubmitting}
-                className="block w-full resize-none rounded-btn border border-border-soft bg-inset px-3 py-2.5 font-mono text-sm text-text placeholder:text-text-3 focus:outline-none focus:ring-2 focus:ring-violet disabled:opacity-60"
+                className="scrollbar-thin block max-h-[60vh] min-h-[122px] w-full resize-y rounded-btn border border-border-soft bg-inset px-3 py-2.5 font-mono text-sm text-text placeholder:text-text-3 focus:outline-none focus:ring-2 focus:ring-violet disabled:opacity-60"
               />
             </div>
           )}

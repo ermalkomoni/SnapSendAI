@@ -8,8 +8,8 @@ export const THEME_STORAGE_KEY = "snapsend:theme";
 
 /**
  * Toggles a `.dark` class on `<html>`, persisted to localStorage. A tiny
- * blocking inline script in the root layout applies the stored (or
- * system-default) theme before first paint, so there's no flash of the
+ * blocking inline script in the root layout applies the stored theme
+ * (light unless the visitor picked dark) before first paint, so there's no flash of the
  * wrong theme on load — this component only needs to handle the click.
  */
 export function ThemeToggle() {

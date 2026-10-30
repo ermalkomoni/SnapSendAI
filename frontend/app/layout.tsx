@@ -8,13 +8,14 @@ import { SiteFooter } from "@/components/SiteFooter";
 import "./globals.css";
 
 // Runs before first paint (blocking, in <head>) so the correct theme applies
-// immediately — no flash of the wrong theme while React hydrates.
+// immediately — no flash of the wrong theme while React hydrates. Light is the
+// default; the OS preference is deliberately ignored, so dark mode only ever
+// comes from the visitor choosing it with the header toggle.
 const themeInitScript = `
 (function () {
   try {
     var stored = localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});
-    var isDark = stored === "dark" || (stored !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-    if (isDark) document.documentElement.classList.add("dark");
+    if (stored === "dark") document.documentElement.classList.add("dark");
   } catch (e) {}
 })();
 `;
