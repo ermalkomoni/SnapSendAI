@@ -14,7 +14,7 @@ export function SiteFooter() {
           </Link>
         </p>
         <p>
-          A product by{" "}
+          Powered by{" "}
           <a
             href={VORTEX_LABS_URL}
             target="_blank"

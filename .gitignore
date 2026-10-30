@@ -9,7 +9,6 @@ out/
 
 ## Visual Studio / Rider / VS Code
 .vs/
-.vscode/
 .idea/
 *.DotSettings.user
 
@@ -32,8 +31,6 @@ coverage/
 ## User secrets / local config
 appsettings.*.local.json
 *.env
-.env
-.env.*
 !.env.example
 
 ## Node / Next.js (frontend, added later)
@@ -49,3 +46,4 @@ out/
 ## OS files
 .DS_Store
 Thumbs.db
+config.bat
